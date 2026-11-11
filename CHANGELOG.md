@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Transport is the caller's: `URLSessionS3Transport` is NetKit's
+CoreKit keeps `S3Transport`, `AWSSignatureV4`, the request/response types and the listing parser, and ships no transport. `S3ObjectStoreClient(transport:)` was already a required argument; the `URLSession` transport moved to NetKit (`import NetKit`). **Source-breaking for a 0.14.0 caller of `URLSessionS3Transport`:** 0.14.0 is the one tagged release that shipped it in CoreKit. Add NetKit and `import NetKit`; the type and its initialiser are unchanged.
+
 ## 0.14.0 (2026-11-11): the fleet resource layer (spec d3f8a1b2)
 
 ### License
@@ -17,9 +22,6 @@ Pre-1.0, so a minor carries breaking changes. Three things can stop a consumer f
 - **Cache**: `CacheBacking`, `LocalFolderCacheBacking`, `InMemoryCacheBacking`, `AsyncCacheRepository`, `ObjectStoreCacheBacking`, `S3ObjectStoreClient`, and the conformance suites in `CoreKitTestSupport`.
 - **Config**: `AppConfig`, `ConfigEndpoint`, `AppConfigService`, `ConfigBackedFeatureFlags`.
 - `CacheDirectory` and `CacheLocationError`: the cache directory as a resource the path layer owns.
-
-### Transport is the caller's: `URLSessionS3Transport` is NetKit's
-CoreKit keeps `S3Transport`, `AWSSignatureV4`, the request/response types and the listing parser, and ships no transport. `S3ObjectStoreClient(transport:)` was already a required argument; the `URLSession` transport moved to NetKit (`import NetKit`). Source-breaking only for a caller of `URLSessionS3Transport` from CoreKit, which was never in a tagged release.
 
 ### Deprecated: `CacheRepository` with no directory
 `CacheRepository(_:invalidateTime:baseDirectory: URL? = nil, ...)` used to store in the app's documents folder when `baseDirectory` was left out or `nil`. A default nobody chose is gone:
