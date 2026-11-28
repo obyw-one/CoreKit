@@ -140,28 +140,39 @@ description = "App config: wire shape, service (fetch, cache, fallback), endpoin
 [[scopes]]
 # JSON helpers and JSONValue(untyped:) — a number is classified by what it is
 # (round 3 of the resource-layer epic: 0 and 1 were read as booleans).
+# Plus the fleet codec, JSONCoding, graduated from shikki-plugin-api (2026-11-28):
+# same directory, so the same scope — a second scope would own its file twice.
 name = "CoreKitJSON"
 test_target_name = "CoreKitTests"
 package_path = "."
 type_patterns = [
   "JSONHelpersTests",
   "JSONValueUntypedTests",
-  # The Codable half. A suite absent from this list is NOT RUN by the scope,
-  # and `expected_test_min` does not catch it: the three suites below were
-  # written, the scope went green, and it had examined the same 14 tests as
-  # before. `ScopeCoverageRatchetTests` is what reported it
+  # The Codable half (#46). A suite absent from this list is NOT RUN by the
+  # scope, and `expected_test_min` does not catch it: the three suites below
+  # were written, the scope went green, and it had examined the same 14 tests
+  # as before. `ScopeCoverageRatchetTests` is what reported it
   # (`census.typesOutsideTheirScope.isEmpty`), which is the check the operator
   # asked for on #32 — "to avoid in the next PR we miss the modification here
   # and our ci start to be stale".
   "JSONValueCodableTests",
   "JSONValueParsingTests",
   "JSONValueLenientTests",
+  # The codec half (#47). #46 won the merge race, so this PR resolved the
+  # collision as a UNION: both PRs rewrote this one list, and taking either
+  # side wholesale drops the other's suites while the scope stays green — the
+  # exact trap the comment above records having already shipped once.
+  "JSONCodingTests",
+  "CoreKitJSONCodecAssemblyTests",
 ]
 test_file_patterns = ["**/CoreKitTests/JSON/**.swift"]
-expected_test_min = 31
+# MEASURED at the rebased head, not inherited from either side: the seven
+# suites resolve to 45 @Test cases (4+10+8+9+6+6+2). develop carried 31 for
+# five suites, which was slack against their real 37; #47 carried 22, exact
+# for its four. Neither number covers the union.
+expected_test_min = 45
 timeout_seconds = 300
-description = "JSON helpers, JSONValue(untyped:) and JSONValue: Codable: bool/int/double discrimination through JSONSerialization and through JSONDecoder, plus the lenient string-or-JSON decode. Run: kagami test --scope CoreKitJSON"
-
+description = "JSON helpers, JSONValue(untyped:), JSONValue: Codable and the fleet codec (JSONCoding: flavours byte-pinned, DI assembly, resolved() default). Run: kagami test --scope CoreKitJSON"
 [[scopes]]
 # The code blocks of docs/*.md, compiled and run: a doc whose API moved stops building.
 name = "CoreKitDocs"
@@ -249,14 +260,3 @@ test_file_patterns = ["**/CoreKitTests/Sendable/**.swift"]
 expected_test_min = 5
 timeout_seconds = 300
 description = "@unchecked Sendable shrink-only ratchet + the one-lock-box rule. Run: kagami test --scope CoreKitSendable"
-
-[[scopes]]
-# The fleet JSON codec, graduated from shikki-plugin-api (2026-11-28).
-name = "CoreKitJSONCodec"
-test_target_name = "CoreKitTests"
-package_path = "."
-type_patterns = ["JSONCodingTests", "CoreKitJSONCodecAssemblyTests"]
-test_file_patterns = ["**/CoreKitTests/JSON/JSONCodingTests.swift"]
-expected_test_min = 8
-timeout_seconds = 300
-description = "JSONCoding: the fleet codec graduated from shikki-plugin-api, flavours byte-pinned, DI assembly + resolved() default. Run: kagami test --scope CoreKitJSONCodec"
