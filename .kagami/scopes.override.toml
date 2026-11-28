@@ -249,3 +249,14 @@ test_file_patterns = ["**/CoreKitTests/Sendable/**.swift"]
 expected_test_min = 5
 timeout_seconds = 300
 description = "@unchecked Sendable shrink-only ratchet + the one-lock-box rule. Run: kagami test --scope CoreKitSendable"
+
+[[scopes]]
+# The fleet JSON codec, graduated from shikki-plugin-api (2026-11-28).
+name = "CoreKitJSONCodec"
+test_target_name = "CoreKitTests"
+package_path = "."
+type_patterns = ["JSONCodingTests", "CoreKitJSONCodecAssemblyTests"]
+test_file_patterns = ["**/CoreKitTests/JSON/JSONCodingTests.swift"]
+expected_test_min = 8
+timeout_seconds = 300
+description = "JSONCoding: the fleet codec graduated from shikki-plugin-api, flavours byte-pinned, DI assembly + resolved() default. Run: kagami test --scope CoreKitJSONCodec"
