@@ -7,7 +7,7 @@ language = "swift"
 package_path = "."
 type_patterns = ["CacheRepositoryTests", "CacheNamingCodecTests", "ContainerTests", "ResolveTests", "ContainerBehaviourTests", "ResolvePropertyWrapperTests", "DIConfigureOnceTests", "InMemoryRepositoryTests", "OrderedQueueTests", "ReconcilerTests", "AssemblyResolutionTests", "ContainerWeakScopeTests"]
 test_file_patterns = ["**/CoreKitTests/*.swift"]
-timeout = 300
+timeout_seconds = 300
 expected_test_min = 133
 description = "CoreKit cache + container + resolve suites. Run: kagami test --scope CoreKitCache"
 
@@ -19,7 +19,7 @@ test_target_name = "CoreKitTests"
 type_patterns = ["DrainLoopTests"]
 test_file_patterns = ["**/CoreKitTests/Drain/**.swift"]
 expected_test_min = 10
-timeout = 600
+timeout_seconds = 600
 description = "Draining + DrainLoop: tick/backoff via FakeDrainClock, quarantine-to-report, in-run idempotency. Run: kagami test --scope CoreKitDrain"
 
 [[scopes]]
@@ -29,7 +29,7 @@ test_target_name = "CoreKitTests"
 type_patterns = ["ContentHashTests"]
 test_file_patterns = ["**/CoreKitTests/Utilities/**.swift"]
 expected_test_min = 6
-timeout = 600
+timeout_seconds = 600
 description = "ContentHash: SHA-256 vectors, format contract, streaming parity. Run: kagami test --scope CoreKitHash"
 
 [[scopes]]
@@ -39,12 +39,13 @@ description = "ContentHash: SHA-256 vectors, format contract, streaming parity. 
 # capacity syscalls stay confined to PlatformCapacityProber.swift.
 name = "CoreKitCapacity"
 test_target_name = "CoreKitTests"
-type_patterns = ["DeviceCapacitySnapshotTests", "PlatformCapacityProberTests"]
+type_patterns = ["DeviceCapacitySnapshotTests", "PlatformCapacityProberTests", "ProcMeminfoCapacityProberTests"]
 test_file_patterns = ["**/CoreKitTests/Capacity/**.swift"]
 # 7 tests: T-CP-01/02/03/05/06 in the snapshot suite,
-# T-CP-04/07 in the platform-prober suite.
-expected_test_min = 7
-timeout = 300
+# T-CP-04/07 in the platform-prober suite. +8 for the /proc/meminfo prober
+# (spec c8fa126c): the Linux arm of the same seam, fixture-fed so it runs here.
+expected_test_min = 15
+timeout_seconds = 300
 description = "DeviceCapacity: snapshot round-trip, seam ratchet, platform basis, live macOS invariants. Run: kagami test --scope CoreKitCapacity"
 
 [[scopes]]
@@ -56,7 +57,7 @@ package_path = "."
 type_patterns = ["FileIOProfileTests"]
 test_file_patterns = ["**/CoreKitTests/FileIO/**.swift"]
 expected_test_min = 10
-timeout = 300
+timeout_seconds = 300
 description = "FileIOProfile: per-profile write/read round-trips, durable lock-file lifecycle, concurrent-write integrity. Run: kagami test --scope CoreKitFileIO"
 
 [[scopes]]
@@ -67,9 +68,13 @@ test_target_name = "CoreKitTests"
 package_path = "."
 type_patterns = ["CorePortabilityRatchetTests"]
 test_file_patterns = ["**/CoreKitTests/Portability/**.swift"]
-expected_test_min = 2
+# 2 -> 5 with spec c8fa126c: T-L-04 now bans a GUARDED Apple import too, T-L-03
+# bans an Apple-capability condition outside Sources/CoreKit/Platform/, and the
+# classifier's allow-list is itself a test so the allowance is a measured
+# contract ([[a-source-text-ratchet-must-measure-the-thing-it-names]]).
+expected_test_min = 5
 timeout_seconds = 300
-description = "Core portability: no unguarded Apple-only import in Sources/CoreKit, platform-neutral reachability store. Run: kagami test --scope CoreKitPortability"
+description = "Core portability: no Apple-only import and no platform condition in Sources/CoreKit outside Platform/ (T-L-03, T-L-04). Run: kagami test --scope CoreKitPortability"
 
 [[scopes]]
 name = "CoreKitUI"
@@ -140,15 +145,47 @@ description = "App config: wire shape, service (fetch, cache, fallback), endpoin
 [[scopes]]
 # JSON helpers and JSONValue(untyped:) — a number is classified by what it is
 # (round 3 of the resource-layer epic: 0 and 1 were read as booleans).
+# Plus the fleet codec, JSONCoding, graduated from shikki-plugin-api (2026-11-28):
+# same directory, so the same scope — a second scope would own its file twice.
 name = "CoreKitJSON"
 test_target_name = "CoreKitTests"
 package_path = "."
-type_patterns = ["JSONHelpersTests", "JSONValueUntypedTests"]
+type_patterns = [
+  "JSONHelpersTests",
+  "JSONValueUntypedTests",
+  # The Codable half (#46). A suite absent from this list is NOT RUN by the
+  # scope, and `expected_test_min` does not catch it: the three suites below
+  # were written, the scope went green, and it had examined the same 14 tests
+  # as before. `ScopeCoverageRatchetTests` is what reported it
+  # (`census.typesOutsideTheirScope.isEmpty`), which is the check the operator
+  # asked for on #32 — "to avoid in the next PR we miss the modification here
+  # and our ci start to be stale".
+  "JSONValueCodableTests",
+  "JSONValueParsingTests",
+  "JSONValueLenientTests",
+  # The codec half (#47). #46 won the merge race, so this PR resolved the
+  # collision as a UNION: both PRs rewrote this one list, and taking either
+  # side wholesale drops the other's suites while the scope stays green — the
+  # exact trap the comment above records having already shipped once.
+  "JSONCodingTests",
+  "CoreKitJSONCodecAssemblyTests",
+]
 test_file_patterns = ["**/CoreKitTests/JSON/**.swift"]
-expected_test_min = 14
+# MEASURED by the runner at the rebased head, not inherited and not inferred:
+# the seven suites execute 39 tests (run 013644C6). Per file, because three of
+# the seven share one file and two share another — which is what makes a
+# per-suite count wrong:
+#   JSONHelpersTests.swift        4   (1 suite)
+#   JSONValueUntypedTests.swift  10   (1 suite)
+#   JSONValueCodableTests.swift  17   (3 suites: Codable, Parsing, Lenient)
+#   JSONCodingTests.swift         8   (2 suites: Coding, CodecAssembly)
+# 39 also reconciles exactly with both PRs' own declared floors: base 14,
+# #46 +17 -> 31, #47 +8 -> 22, union 14+17+8 = 39. Both floors were EXACT;
+# only a first static count here was wrong, by 6, from a brace walk that ran
+# past a suite's end into its file-mates.
+expected_test_min = 39
 timeout_seconds = 300
-description = "JSON helpers and JSONValue(untyped:): bool/int/double discrimination through JSONSerialization, native and bridged. Run: kagami test --scope CoreKitJSON"
-
+description = "JSON helpers, JSONValue(untyped:), JSONValue: Codable and the fleet codec (JSONCoding: flavours byte-pinned, DI assembly, resolved() default). Run: kagami test --scope CoreKitJSON"
 [[scopes]]
 # The code blocks of docs/*.md, compiled and run: a doc whose API moved stops building.
 name = "CoreKitDocs"
@@ -222,3 +259,46 @@ test_file_patterns = ["**/CoreKitTests/EventBus/**.swift"]
 expected_test_min = 16
 timeout_seconds = 300
 description = "EventBusProviding: all four DispatchModes, waterfall ordering, disposer reversibility, and the DI slot. Run: kagami test --scope CoreKitEventBus"
+
+[[scopes]]
+# The shrink-only @unchecked Sendable ratchet (spec 610d808a W1, operator
+# ruling 2026-11-16). Counts real conformances — non-comment lines only, so
+# prose about the attribute is not counted — and holds the named allowance
+# list. CoreKit went 13 -> 1 in the wave that added this.
+name = "CoreKitSendable"
+test_target_name = "CoreKitTests"
+package_path = "."
+type_patterns = ["UncheckedSendableRatchetTests"]
+test_file_patterns = ["**/CoreKitTests/Sendable/**.swift"]
+expected_test_min = 5
+timeout_seconds = 300
+description = "@unchecked Sendable shrink-only ratchet + the one-lock-box rule. Run: kagami test --scope CoreKitSendable"
+
+[[scopes]]
+# Spec c8fa126c W1 — logging is a capability: one `LoggingProviding` protocol in
+# the portable target, `OSLogLogger` on Apple and `SwiftLogLogger` elsewhere,
+# chosen by `CoreKitPlatformAssembly` and by nothing else. T-L-05/06/07 are the
+# registration tests; the vocabulary tests pin the 13 os_log category strings
+# `AppLog` shipped, which are part of the contract (BR-L-05).
+name = "CoreKitLogging"
+test_target_name = "CoreKitTests"
+package_path = "."
+type_patterns = ["LoggingCapabilityTests", "CoreKitPlatformAssemblyTests", "AppLogSeedTests"]
+test_file_patterns = ["**/CoreKitTests/Logging/**.swift", "**/CoreKitTests/Platform/**.swift"]
+expected_test_min = 14
+timeout_seconds = 300
+description = "LoggingProviding + CoreKitPlatformAssembly: per-target registration, T-L-05..07, the AppLog facade. Run: kagami test --scope CoreKitLogging"
+
+[[scopes]]
+# Spec c8fa126c W3 — reachability is a capability: `ReachabilityProviding` over
+# an AsyncStream, `NWPathReachability` on Apple and `GetifaddrsReachability`
+# elsewhere. T-L-08: a fake provider drives the consumer and no test binds a
+# real interface. The POSIX classifier is pure, so it is gated on this machine.
+name = "CoreKitReachability"
+test_target_name = "CoreKitTests"
+package_path = "."
+type_patterns = ["ReachabilityCapabilityTests"]
+test_file_patterns = ["**/CoreKitTests/Reachability/**.swift"]
+expected_test_min = 8
+timeout_seconds = 300
+description = "ReachabilityProviding: fanout replay/multicast/finish, getifaddrs classification, T-L-08. Run: kagami test --scope CoreKitReachability"
