@@ -1,3 +1,4 @@
+import CoreKitTestSupport
 import Foundation
 import Testing
 @testable import CoreKit
@@ -23,8 +24,11 @@ struct ProcMeminfoCapacityProberTests {
     """
 
     private func write(_ contents: String, as name: String) throws -> String {
-        let dir = URL.temporaryDirectory.appending(path: "procmeminfo-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        // CoreKit's own test-path SSoT, not the system temp dir: TestScratch
+        // namespaces by a per-process runID so two kagami runs never collide,
+        // keeps the tree under the package's git-ignored `.tests/` where the
+        // sweep can find it, and removes it through a sentinel-guarded delete.
+        let dir = try TestScratch.forPackage().makeScratchDir(scope: "procmeminfo")
         let url = dir.appending(path: name)
         try contents.write(to: url, atomically: true, encoding: .utf8)
         return url.path
@@ -121,7 +125,7 @@ struct ProcMeminfoCapacityProberTests {
 
     @Test("the hottest readable zone wins and an unreadable one is skipped")
     func thermalReadsTheHottestZone() throws {
-        let root = URL.temporaryDirectory.appending(path: "thermal-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let root = try TestScratch.forPackage().makeScratchDir(scope: "thermal")
         let fm = FileManager.default
         for (zone, temp) in [("thermal_zone0", "41000"), ("thermal_zone1", "82500"), ("thermal_zone2", "oops")] {
             let dir = root.appending(path: zone, directoryHint: .isDirectory)
