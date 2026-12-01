@@ -9,7 +9,12 @@ import Testing
 @Suite("Reachability capability")
 struct ReachabilityCapabilityTests {
     /// T-L-08's fake. No monitor, no socket, no syscall: a test script.
-    final class ScriptedReachability: ReachabilityProviding, @unchecked Sendable {
+    ///
+    /// Plainly `Sendable`, not `@unchecked`: both stored properties are `let`
+    /// bindings of actor types, so the compiler can prove this is safe and the
+    /// escape hatch buys nothing. `@unchecked` here would have been the
+    /// attribute standing in for a check Swift can already do.
+    final class ScriptedReachability: ReachabilityProviding, Sendable {
         private let fanout = ReachabilityFanout()
         private let started = StartedOnce()
 
