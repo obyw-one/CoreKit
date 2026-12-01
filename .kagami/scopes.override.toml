@@ -166,11 +166,19 @@ type_patterns = [
   "CoreKitJSONCodecAssemblyTests",
 ]
 test_file_patterns = ["**/CoreKitTests/JSON/**.swift"]
-# MEASURED at the rebased head, not inherited from either side: the seven
-# suites resolve to 45 @Test cases (4+10+8+9+6+6+2). develop carried 31 for
-# five suites, which was slack against their real 37; #47 carried 22, exact
-# for its four. Neither number covers the union.
-expected_test_min = 45
+# MEASURED by the runner at the rebased head, not inherited and not inferred:
+# the seven suites execute 39 tests (run 013644C6). Per file, because three of
+# the seven share one file and two share another — which is what makes a
+# per-suite count wrong:
+#   JSONHelpersTests.swift        4   (1 suite)
+#   JSONValueUntypedTests.swift  10   (1 suite)
+#   JSONValueCodableTests.swift  17   (3 suites: Codable, Parsing, Lenient)
+#   JSONCodingTests.swift         8   (2 suites: Coding, CodecAssembly)
+# 39 also reconciles exactly with both PRs' own declared floors: base 14,
+# #46 +17 -> 31, #47 +8 -> 22, union 14+17+8 = 39. Both floors were EXACT;
+# only a first static count here was wrong, by 6, from a brace walk that ran
+# past a suite's end into its file-mates.
+expected_test_min = 39
 timeout_seconds = 300
 description = "JSON helpers, JSONValue(untyped:), JSONValue: Codable and the fleet codec (JSONCoding: flavours byte-pinned, DI assembly, resolved() default). Run: kagami test --scope CoreKitJSON"
 [[scopes]]
