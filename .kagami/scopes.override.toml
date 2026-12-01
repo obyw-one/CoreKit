@@ -140,28 +140,47 @@ description = "App config: wire shape, service (fetch, cache, fallback), endpoin
 [[scopes]]
 # JSON helpers and JSONValue(untyped:) — a number is classified by what it is
 # (round 3 of the resource-layer epic: 0 and 1 were read as booleans).
+# Plus the fleet codec, JSONCoding, graduated from shikki-plugin-api (2026-11-28):
+# same directory, so the same scope — a second scope would own its file twice.
 name = "CoreKitJSON"
 test_target_name = "CoreKitTests"
 package_path = "."
 type_patterns = [
   "JSONHelpersTests",
   "JSONValueUntypedTests",
-  # The Codable half. A suite absent from this list is NOT RUN by the scope,
-  # and `expected_test_min` does not catch it: the three suites below were
-  # written, the scope went green, and it had examined the same 14 tests as
-  # before. `ScopeCoverageRatchetTests` is what reported it
+  # The Codable half (#46). A suite absent from this list is NOT RUN by the
+  # scope, and `expected_test_min` does not catch it: the three suites below
+  # were written, the scope went green, and it had examined the same 14 tests
+  # as before. `ScopeCoverageRatchetTests` is what reported it
   # (`census.typesOutsideTheirScope.isEmpty`), which is the check the operator
   # asked for on #32 — "to avoid in the next PR we miss the modification here
   # and our ci start to be stale".
   "JSONValueCodableTests",
   "JSONValueParsingTests",
   "JSONValueLenientTests",
+  # The codec half (#47). #46 won the merge race, so this PR resolved the
+  # collision as a UNION: both PRs rewrote this one list, and taking either
+  # side wholesale drops the other's suites while the scope stays green — the
+  # exact trap the comment above records having already shipped once.
+  "JSONCodingTests",
+  "CoreKitJSONCodecAssemblyTests",
 ]
 test_file_patterns = ["**/CoreKitTests/JSON/**.swift"]
-expected_test_min = 31
+# MEASURED by the runner at the rebased head, not inherited and not inferred:
+# the seven suites execute 39 tests (run 013644C6). Per file, because three of
+# the seven share one file and two share another — which is what makes a
+# per-suite count wrong:
+#   JSONHelpersTests.swift        4   (1 suite)
+#   JSONValueUntypedTests.swift  10   (1 suite)
+#   JSONValueCodableTests.swift  17   (3 suites: Codable, Parsing, Lenient)
+#   JSONCodingTests.swift         8   (2 suites: Coding, CodecAssembly)
+# 39 also reconciles exactly with both PRs' own declared floors: base 14,
+# #46 +17 -> 31, #47 +8 -> 22, union 14+17+8 = 39. Both floors were EXACT;
+# only a first static count here was wrong, by 6, from a brace walk that ran
+# past a suite's end into its file-mates.
+expected_test_min = 39
 timeout_seconds = 300
-description = "JSON helpers, JSONValue(untyped:) and JSONValue: Codable: bool/int/double discrimination through JSONSerialization and through JSONDecoder, plus the lenient string-or-JSON decode. Run: kagami test --scope CoreKitJSON"
-
+description = "JSON helpers, JSONValue(untyped:), JSONValue: Codable and the fleet codec (JSONCoding: flavours byte-pinned, DI assembly, resolved() default). Run: kagami test --scope CoreKitJSON"
 [[scopes]]
 # The code blocks of docs/*.md, compiled and run: a doc whose API moved stops building.
 name = "CoreKitDocs"
