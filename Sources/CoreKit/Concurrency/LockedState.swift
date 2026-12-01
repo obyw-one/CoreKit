@@ -40,11 +40,9 @@
 //  BR-LS-02) rather than reinvented.
 //
 
-#if canImport(os)
-    import os
-#else
-    import Synchronization
-#endif
+//  The platform primitive lives in `Platform/PlatformLock.swift`, which is the
+//  one subtree allowed a platform condition (spec c8fa126c BR-L-03). Nothing
+//  below is conditional, so every call site reads as plain Swift.
 
 /// Mutable state guarded by a lock, safe to share across concurrency domains.
 ///
@@ -65,18 +63,10 @@
 /// the state should be reduced to something sendable first — collect
 /// `String(describing:)` rather than the error, for instance.
 public final class LockedState<State: Sendable>: Sendable {
-    #if canImport(os)
-        private let lock: OSAllocatedUnfairLock<State>
-    #else
-        private let lock: Mutex<State>
-    #endif
+    private let lock: PlatformLock<State>
 
     public init(_ initialState: State) {
-        #if canImport(os)
-            lock = OSAllocatedUnfairLock(initialState: initialState)
-        #else
-            lock = Mutex(initialState)
-        #endif
+        lock = makePlatformLock(initialState)
     }
 
     /// Run `body` with exclusive access to the state.
