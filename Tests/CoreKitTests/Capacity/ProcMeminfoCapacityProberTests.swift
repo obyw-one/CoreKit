@@ -23,6 +23,27 @@ struct ProcMeminfoCapacityProberTests {
     HugePages_Total:       0
     """
 
+    /// A path that is guaranteed ABSENT, derived from this test's own scratch
+    /// sandbox rather than written as a literal.
+    ///
+    /// The literals this replaces — `"/nonexistent/memory.max"` and friends —
+    /// had two defects. They are path construction by string, which the fleet
+    /// rejects wherever it appears, tests included. And they are an ASSUMPTION
+    /// ABOUT THE HOST: the moment anything creates `/nonexistent` — a container
+    /// image, another suite, a person — these tests stop exercising the
+    /// absent-file branch and pass while measuring nothing. Nothing would fail
+    /// to tell us.
+    ///
+    /// A child of a freshly made, runID-namespaced scratch directory cannot
+    /// exist, because the directory was created for this run and this name was
+    /// never written into it.
+    private func absentPath(_ name: String) throws -> String {
+        try TestScratch.forPackage()
+            .makeScratchDir(scope: "absent")
+            .appending(path: name, directoryHint: .notDirectory)
+            .path
+    }
+
     private func write(_ contents: String, as name: String) throws -> String {
         // CoreKit's own test-path SSoT, not the system temp dir: TestScratch
         // namespaces by a per-process runID so two kagami runs never collide,
@@ -60,8 +81,8 @@ struct ProcMeminfoCapacityProberTests {
         let path = try write(Self.meminfo, as: "meminfo")
         let sut = ProcMeminfoCapacityProber(
             meminfoPath: path,
-            cgroupMaxPath: "/nonexistent/memory.max",
-            thermalRoot: "/nonexistent/thermal"
+            cgroupMaxPath: try absentPath("memory.max"),
+            thermalRoot: try absentPath("thermal")
         )
         let snap = await sut.probe()
         #expect(snap.totalRAM == 16_316_920 * 1024)
@@ -78,7 +99,7 @@ struct ProcMeminfoCapacityProberTests {
         let meminfoPath = try write(Self.meminfo, as: "meminfo")
         let cgroupPath = try write("2147483648\n", as: "memory.max")
         let sut = ProcMeminfoCapacityProber(
-            meminfoPath: meminfoPath, cgroupMaxPath: cgroupPath, thermalRoot: "/nonexistent"
+            meminfoPath: meminfoPath, cgroupMaxPath: cgroupPath, thermalRoot: try absentPath("thermal")
         )
         let snap = await sut.probe()
         #expect(snap.basis == .perProcess, "a cgroup ceiling is this process's limit, not the box's")
@@ -91,7 +112,7 @@ struct ProcMeminfoCapacityProberTests {
         let meminfoPath = try write(Self.meminfo, as: "meminfo")
         let cgroupPath = try write("max\n", as: "memory.max")
         let sut = ProcMeminfoCapacityProber(
-            meminfoPath: meminfoPath, cgroupMaxPath: cgroupPath, thermalRoot: "/nonexistent"
+            meminfoPath: meminfoPath, cgroupMaxPath: cgroupPath, thermalRoot: try absentPath("thermal")
         )
         let snap = await sut.probe()
         #expect(snap.basis == .deviceWide)
@@ -100,9 +121,11 @@ struct ProcMeminfoCapacityProberTests {
     }
 
     @Test("an unreadable meminfo yields all-nil and a .deviceWide basis, never zeros")
-    func unreadableMeminfoIsUnmeasured() async {
+    func unreadableMeminfoIsUnmeasured() async throws {
         let sut = ProcMeminfoCapacityProber(
-            meminfoPath: "/nonexistent/meminfo", cgroupMaxPath: "/nonexistent", thermalRoot: "/nonexistent"
+            meminfoPath: try absentPath("meminfo"),
+            cgroupMaxPath: try absentPath("memory.max"),
+            thermalRoot: try absentPath("thermal")
         )
         let snap = await sut.probe()
         #expect(snap.totalRAM == nil)
@@ -133,6 +156,6 @@ struct ProcMeminfoCapacityProberTests {
             try temp.write(to: dir.appending(path: "temp"), atomically: true, encoding: .utf8)
         }
         #expect(ProcMeminfoCapacityProber.readThermalState(root: root.path) == .serious)
-        #expect(ProcMeminfoCapacityProber.readThermalState(root: "/nonexistent") == nil)
+        #expect(ProcMeminfoCapacityProber.readThermalState(root: try absentPath("thermal")) == nil)
     }
 }
