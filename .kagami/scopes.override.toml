@@ -151,6 +151,7 @@ name = "CoreKitJSON"
 test_target_name = "CoreKitTests"
 package_path = "."
 type_patterns = [
+  "JSONValueAccessorsTests",
   "JSONHelpersTests",
   "JSONValueUntypedTests",
   # The Codable half (#46). A suite absent from this list is NOT RUN by the
@@ -302,16 +303,3 @@ test_file_patterns = ["**/CoreKitTests/Reachability/**.swift"]
 expected_test_min = 8
 timeout_seconds = 300
 description = "ReachabilityProviding: fanout replay/multicast/finish, getifaddrs classification, T-L-08. Run: kagami test --scope CoreKitReachability"
-
-[[scopes]]
-name = "CoreKitJSONValueAccessors"
-language = "swift"
-package_path = "."
-test_target_name = "CoreKitTests"
-type_patterns = ["JSONValueAccessorsTests"]
-test_file_patterns = ["**/CoreKitTests/JSONValueAccessorsTests.swift"]
-expected_test_min = 2
-timeout_seconds = 300
-build_timeout_seconds = 900
-description = "JSONValue typed reads and Duration units"
-
