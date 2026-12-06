@@ -22,6 +22,7 @@ import Foundation
 /// ([[unchecked-sendable-on-a-recorder-is-a-symptom-make-the-callback-async]]).
 public actor ReachabilityFanout {
     private var value: NetworkInterfaceType?
+    private var isFinished = false
     private var continuations: [UUID: AsyncStream<NetworkInterfaceType>.Continuation] = [:]
 
     public init() {}
@@ -36,6 +37,7 @@ public actor ReachabilityFanout {
     /// is alive and still says wifi" cannot recover a swallowed event.
     public func publish(_ interface: NetworkInterfaceType?) async {
         value = interface
+        isFinished = false
         // The shared process-wide store predates this capability and is read
         // directly by CacheRepository; keep it fed so the capability is the one
         // writer rather than a second, competing one.
@@ -46,8 +48,10 @@ public actor ReachabilityFanout {
         }
     }
 
-    /// A new independent stream. Dropping it unsubscribes.
+    /// A new independent stream; dropping it unsubscribes. After ``finish()`` and before the next reading it ends at
+    /// once, instead of registering too late to be finished.
     public func makeStream() -> AsyncStream<NetworkInterfaceType> {
+        guard !isFinished else { return AsyncStream { $0.finish() } }
         let id = UUID()
         return AsyncStream { continuation in
             continuations[id] = continuation
@@ -63,6 +67,7 @@ public actor ReachabilityFanout {
 
     /// Finish every live stream and forget them.
     public func finish() {
+        isFinished = true
         for continuation in continuations.values {
             continuation.finish()
         }
