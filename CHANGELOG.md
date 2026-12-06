@@ -1,5 +1,85 @@
 # Changelog
 
+## 0.19.0 (2026-12-06): `JSONValue` typed reads, `Duration` units, a reachability stream that ends, lint v0.2.0
+
+Three PRs. **Additive**: nothing public was removed, which is why this is a minor.
+
+### Added: `JSONValue` typed reads and `Duration` units (#52)
+
+`JSONValue` gains `stringValue`, `boolValue`, `intValue`, `doubleValue`, `arrayValue`, `objectValue` and
+`subscript(key:)`. Each answers only its own case and is `nil` for another; a double with no fraction also reads as an
+`Int`. `Duration` gains `timeIntervalValue` and `wholeMilliseconds`. Both were written privately in AIKit and moved down
+at the operator's review of AIKit #18.
+
+### Fixed: a reachability stream requested before `cancel()` now ends (#53)
+
+`updates()` subscribes to the fanout from a task, so a `cancel()` that ran first finished nothing and the stream
+registered afterwards never ended. `ReachabilityFanout` now remembers it was finished until the next reading, and a
+stream asked for then ends at once. This also fixes the Linux-only flake in the end-to-end reachability test, which
+expected `nil` right after `cancel()` while a buffered reading was still unread; the test now drains first. Behaviour
+change: a stream asked for after `cancel()`, with no new `start()`, ends immediately instead of hanging.
+
+### Changed: fleet lint template v0.2.0 (#51)
+
+`.swiftlint.yml` is a three-way merge onto template v0.2.0 and the git hooks are re-installed. No Swift file is touched.
+
+## 0.18.0 (2026-12-01): logging, reachability and capacity become capabilities; `LockedState` and `JSONCoding` move down
+
+Four PRs plus a reconciliation. **Additive** — nothing public was removed, which
+is why this is a minor.
+
+### Added: `LoggingProviding`, `ReachabilityProviding`, capacity probers (#44)
+
+Logging is a capability: one protocol in the portable target, `OSLogLogger` on
+Apple and `SwiftLogLogger` elsewhere, chosen by `CoreKitPlatformAssembly` and by
+nothing else. Reachability follows the same shape — `NWPathReachability` on
+Apple, `GetifaddrsReachability` on POSIX — and the capacity probers add
+`ProcMeminfoCapacityProber` for the Linux arm.
+
+`Sources/CoreKit/Platform/` is the ONE subtree where a platform condition may
+appear, enforced by a ratchet that excludes it **by path subtree**, never by
+filename.
+
+**`AppLog` is not removed — it is re-pointed.** `typealias AppLogger` now means
+`CategoryLog` rather than `os.Logger`, and the 13 category accessors keep their
+names with a new return type. `CategoryLog` offers `debug/info/notice/warning/
+error/fault`, all taking `String`. Verified against the only fleet consumer with
+`AppLog` call sites: NetKit builds **unchanged**.
+
+### Added: `LockedState`, the fleet's one lock primitive (#45)
+
+Moved down from NetKit (shipped there since June, internal to a package most of
+the fleet does not depend on) and made public. Reach for it when state is
+genuinely shared AND the call site is synchronous; when the call site can be
+`async`, prefer an `actor` or returning the value.
+
+Ships with a **shrink-only ratchet**: the count of `@unchecked Sendable`
+conformances may never exceed its baseline, and every survivor must be a named
+allowance carrying its reason.
+
+### Added: `JSONValue` is `Codable` (#46) and `JSONCoding` graduates to CoreKit (#47)
+
+One DI-registered codec via `CoreKitJSONCodecAssembly`, and `JSONValue` now
+decodes JSON a sender wrapped in a string.
+
+### Fixed: the two ratchets reconciled (#49)
+
+#44 and #45 were written in parallel and merged in an order neither anticipated,
+so each caught the other. `LockedState`'s `os` primitive moved into
+`Platform/PlatformLock.swift` as a typealias plus a factory, leaving the public
+type with **zero** platform conditions; and a test double dropped an `@unchecked
+Sendable` it never needed, its stored properties being `let` bindings of actor
+types.
+
+### Gate
+
+`swift test` at `607e48755`, the commit this tag carries:
+
+```
+421 tests in 64 suites   PASSED
+ 15 tests in  2 suites   PASSED
+```
+
 ## 0.17.0 (2026-11-15): the fleet's in-process event bus moves into CoreKit
 
 ### Added: `EventBusProviding` and its providers

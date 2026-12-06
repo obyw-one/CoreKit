@@ -151,6 +151,7 @@ name = "CoreKitJSON"
 test_target_name = "CoreKitTests"
 package_path = "."
 type_patterns = [
+  "JSONValueAccessorsTests",
   "JSONHelpersTests",
   "JSONValueUntypedTests",
   # The Codable half (#46). A suite absent from this list is NOT RUN by the
@@ -297,7 +298,7 @@ description = "LoggingProviding + CoreKitPlatformAssembly: per-target registrati
 name = "CoreKitReachability"
 test_target_name = "CoreKitTests"
 package_path = "."
-type_patterns = ["ReachabilityCapabilityTests"]
+type_patterns = ["ReachabilityCapabilityTests", "ReachabilityCancelRaceTests"]
 test_file_patterns = ["**/CoreKitTests/Reachability/**.swift"]
 expected_test_min = 8
 timeout_seconds = 300
