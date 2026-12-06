@@ -1,9 +1,27 @@
 # Changelog
 
-## Unreleased
+## 0.19.0 (2026-12-06): `JSONValue` typed reads, `Duration` units, a reachability stream that ends, lint v0.2.0
 
-- `JSONValue` typed reads: `stringValue`, `boolValue`, `intValue`, `doubleValue`, `arrayValue`, `objectValue`, `subscript(key:)`.
-- `Duration.timeIntervalValue` and `Duration.wholeMilliseconds`.
+Three PRs. **Additive**: nothing public was removed, which is why this is a minor.
+
+### Added: `JSONValue` typed reads and `Duration` units (#52)
+
+`JSONValue` gains `stringValue`, `boolValue`, `intValue`, `doubleValue`, `arrayValue`, `objectValue` and
+`subscript(key:)`. Each answers only its own case and is `nil` for another; a double with no fraction also reads as an
+`Int`. `Duration` gains `timeIntervalValue` and `wholeMilliseconds`. Both were written privately in AIKit and moved down
+at the operator's review of AIKit #18.
+
+### Fixed: a reachability stream requested before `cancel()` now ends (#53)
+
+`updates()` subscribes to the fanout from a task, so a `cancel()` that ran first finished nothing and the stream
+registered afterwards never ended. `ReachabilityFanout` now remembers it was finished until the next reading, and a
+stream asked for then ends at once. This also fixes the Linux-only flake in the end-to-end reachability test, which
+expected `nil` right after `cancel()` while a buffered reading was still unread; the test now drains first. Behaviour
+change: a stream asked for after `cancel()`, with no new `start()`, ends immediately instead of hanging.
+
+### Changed: fleet lint template v0.2.0 (#51)
+
+`.swiftlint.yml` is a three-way merge onto template v0.2.0 and the git hooks are re-installed. No Swift file is touched.
 
 ## 0.18.0 (2026-12-01): logging, reachability and capacity become capabilities; `LockedState` and `JSONCoding` move down
 
