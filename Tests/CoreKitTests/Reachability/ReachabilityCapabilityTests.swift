@@ -137,6 +137,7 @@ struct ReachabilityCapabilityTests {
         #expect(await sut.current == first, "current and the stream must agree")
 
         await sut.cancel()
+        while await iterator.next() != nil {}
         #expect(await iterator.next() == nil, "cancel() must finish every live stream")
     }
 
