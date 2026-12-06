@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `JSONValue` typed reads: `stringValue`, `boolValue`, `intValue`, `doubleValue`, `arrayValue`, `objectValue`, `subscript(key:)`.
+- `Duration.timeIntervalValue` and `Duration.wholeMilliseconds`.
+
 ## 0.18.0 (2026-12-01): logging, reachability and capacity become capabilities; `LockedState` and `JSONCoding` move down
 
 Four PRs plus a reconciliation. **Additive** — nothing public was removed, which
