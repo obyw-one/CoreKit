@@ -170,6 +170,7 @@ type_patterns = [
   # exact trap the comment above records having already shipped once.
   "JSONCodingTests",
   "CoreKitJSONCodecAssemblyTests",
+  "JSONValueLiteralsTests",
 ]
 test_file_patterns = ["**/CoreKitTests/JSON/**.swift"]
 # MEASURED by the runner at the rebased head, not inherited and not inferred:
@@ -184,7 +185,7 @@ test_file_patterns = ["**/CoreKitTests/JSON/**.swift"]
 # #46 +17 -> 31, #47 +8 -> 22, union 14+17+8 = 39. Both floors were EXACT;
 # only a first static count here was wrong, by 6, from a brace walk that ran
 # past a suite's end into its file-mates.
-expected_test_min = 39
+expected_test_min = 50
 timeout_seconds = 300
 description = "JSON helpers, JSONValue(untyped:), JSONValue: Codable and the fleet codec (JSONCoding: flavours byte-pinned, DI assembly, resolved() default). Run: kagami test --scope CoreKitJSON"
 [[scopes]]
