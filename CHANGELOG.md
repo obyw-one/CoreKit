@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.0 (2026-12-08): `JSONValue` is written as a literal
+
+One PR. **Additive**: nothing public was removed, which is why this is a minor.
+
+### Added: `JSONValue` literals (#57)
+
+`JSONValue` is now expressible by string, integer, float, boolean, array, dictionary and nil literals, so a wire shape is
+written as the value it is: `["name": "x", "limit": 5, "tags": ["a"], "parent": nil]` is a `[String: JSONValue]` with no
+`.string(...)` wrappers. An integer literal is `.integer`, never `.double`; a boolean literal is `.bool`; `nil` is
+`.null`. Through `JSONValue(dictionaryLiteral:)` a repeated key keeps the last value. Written for shikki's typed MCP call,
+which takes `[String: JSONValue]` instead of `[String: Any]`.
+
 ## 0.19.0 (2026-12-06): `JSONValue` typed reads, `Duration` units, a reachability stream that ends, lint v0.2.0
 
 Three PRs. **Additive**: nothing public was removed, which is why this is a minor.
