@@ -70,7 +70,7 @@ struct JSONValueLiteralsTests {
     @Test("the conversion back to Foundation keeps an integer an integer")
     func untypedKeepsIntegerKind() {
         let value: JSONValue = ["limit": 5]
-        let untyped = value.untyped as? [String: Any]
+        let untyped = value.untyped as? NSDictionary
         #expect((untyped?["limit"] as? NSNumber)?.int64Value == 5)
     }
 }
