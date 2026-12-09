@@ -156,28 +156,33 @@ public struct ObjectStoreCacheBacking: CacheBacking {
 
     // MARK: CacheBacking
 
-    public func fetch(_ entry: String) async throws -> CacheBlob? {
+    // BR-62-03: this backing's bytes live behind an object-store client, which
+    // for the shipped S3 implementation is the network. The marks are HERE and
+    // not only on the client because the client is an existential: whichever
+    // `ObjectStoreClient` is injected, a caller of this backing does not adopt
+    // its work.
+    @concurrent public func fetch(_ entry: String) async throws -> CacheBlob? {
         let key = try address(of: entry).renderedKey()
         guard let object = try await client.get(key: key, in: bucket) else { return nil }
         return CacheBlob(data: object.data, modified: object.lastModified)
     }
 
-    public func put(_ data: Data, as entry: String) async throws {
+    @concurrent public func put(_ data: Data, as entry: String) async throws {
         try await client.put(data, key: try address(of: entry).renderedKey(), in: bucket)
     }
 
-    public func delete(_ entry: String) async throws -> Bool {
+    @concurrent public func delete(_ entry: String) async throws -> Bool {
         let key = try address(of: entry).renderedKey()
         guard try await client.exists(key: key, in: bucket) else { return false }
         try await client.delete(key: key, in: bucket)
         return true
     }
 
-    public func has(_ entry: String) async throws -> Bool {
+    @concurrent public func has(_ entry: String) async throws -> Bool {
         try await client.exists(key: try address(of: entry).renderedKey(), in: bucket)
     }
 
-    public func entries() async throws -> [String] {
+    @concurrent public func entries() async throws -> [String] {
         // The trailing separator keeps node `mac-a` from listing node `mac-ab`.
         let prefix = VirtualPath(node.segment).rendered() + PathVocabulary.wireSeparator
         return try await client.keys(withPrefix: prefix, in: bucket).map { String($0.dropFirst(prefix.count)) }

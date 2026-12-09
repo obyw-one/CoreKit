@@ -120,10 +120,24 @@ public protocol SynchronousCacheBacking: CacheBacking {
     func names() throws -> [String]
 }
 
+/// The async facade over a synchronous backing — and the sharpest place in
+/// CoreKit where BR-62-03 is load-bearing.
+///
+/// Each body performs BLOCKING file I/O (`read`, `write`, `remove`) inside an
+/// `async` function. Under SE-0461 a plain `nonisolated async` function runs on
+/// the CALLER'S actor, so without `@concurrent` a `@MainActor` view model that
+/// wrote `try await backing.put(bytes, as: entry)` would do the disk write ON
+/// THE MAIN ACTOR — the suspension point would buy it nothing, because there is
+/// nothing to suspend on: the work is synchronous. Before 6.2 the hop was
+/// implicit and saved us; `@concurrent` is that hop, now written down.
+///
+/// A generic caller going through `CacheBacking` still gets the hop: the witness
+/// thunk is caller-isolated and does nothing but `await` these, which then leave
+/// for the global pool.
 extension SynchronousCacheBacking {
-    public func fetch(_ entry: String) async throws -> CacheBlob? { try read(entry) }
-    public func put(_ data: Data, as entry: String) async throws { try write(data, as: entry) }
-    public func delete(_ entry: String) async throws -> Bool { try remove(entry) }
-    public func has(_ entry: String) async throws -> Bool { try contains(entry) }
-    public func entries() async throws -> [String] { try names() }
+    @concurrent public func fetch(_ entry: String) async throws -> CacheBlob? { try read(entry) }
+    @concurrent public func put(_ data: Data, as entry: String) async throws { try write(data, as: entry) }
+    @concurrent public func delete(_ entry: String) async throws -> Bool { try remove(entry) }
+    @concurrent public func has(_ entry: String) async throws -> Bool { try contains(entry) }
+    @concurrent public func entries() async throws -> [String] { try names() }
 }

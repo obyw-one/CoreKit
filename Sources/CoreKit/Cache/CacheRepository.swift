@@ -386,7 +386,12 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
 
     /// Async version that checks network reachability.
     /// When offline, expired cache is still considered valid for offline support.
-    nonisolated public func get(_ id: String, checkNetworkReachability: Bool) async throws -> ModelType {
+    ///
+    /// `@concurrent` (BR-62-03): `load` reads the entry off disk and decodes it
+    /// synchronously. This is the only `async` member of this type, and it was
+    /// already `nonisolated`, so under SE-0461 it would now inherit the caller's
+    /// actor and decode there.
+    @concurrent nonisolated public func get(_ id: String, checkNetworkReachability: Bool) async throws -> ModelType {
         let hasNetwork: Bool
         if checkNetworkReachability {
             let interfaceType = await NetworkReachabilityStore.shared.interfaceType

@@ -118,8 +118,18 @@ public extension Coordinator {
 
 // MARK: - Base implementation for `any Coordinator`
 
+// `@MainActor Coordinator` is SE-0470 (InferIsolatedConformances, BR-62-02), not
+// decoration: `Coordinator` refines `Identifiable`, and under the feature this
+// class's `Identifiable` conformance is INFERRED isolated to the main actor
+// because the class is. A conformance that depends on an isolated one must be
+// isolated too, so the compiler refuses the unannotated form — "conformance of
+// 'BaseCoordinator' to protocol 'Coordinator' crosses into main actor-isolated
+// code". Nothing about the class's reachable API changes: `Coordinator` was
+// already `@MainActor`, so every caller was already on the main actor. What
+// changes is that the ISOLATION IS NOW DECLARED instead of being a hole the old
+// compiler did not look into.
 @MainActor
-open class BaseCoordinator<U: Hashable, P: View>: Coordinator {
+open class BaseCoordinator<U: Hashable, P: View>: @MainActor Coordinator {
     public typealias UserAction = U
     public typealias Presenter = P
 

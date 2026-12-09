@@ -123,32 +123,35 @@ public struct S3ObjectStoreClient: ObjectStoreClient {
 
     // MARK: ObjectStoreClient
 
-    public func put(_ data: Data, key: String, in bucket: BucketName) async throws {
+    // BR-62-03: each of these is one signed HTTPS round trip (and, for `keys`,
+    // an XML parse per page). Network is the textbook case for `@concurrent` —
+    // it must not be adopted by a `@MainActor` caller's executor.
+    @concurrent public func put(_ data: Data, key: String, in bucket: BucketName) async throws {
         let response = try await send("PUT", bucket: bucket, key: key, body: data)
         try require(response, in: "put", accepting: [200])
     }
 
-    public func get(key: String, in bucket: BucketName) async throws -> ObjectStoreObject? {
+    @concurrent public func get(key: String, in bucket: BucketName) async throws -> ObjectStoreObject? {
         let response = try await send("GET", bucket: bucket, key: key)
         if response.status == Self.notFound { return nil }
         try require(response, in: "get", accepting: [200])
         return ObjectStoreObject(data: response.body, lastModified: Self.lastModified(of: response))
     }
 
-    public func exists(key: String, in bucket: BucketName) async throws -> Bool {
+    @concurrent public func exists(key: String, in bucket: BucketName) async throws -> Bool {
         let response = try await send("HEAD", bucket: bucket, key: key)
         if response.status == Self.notFound { return false }
         try require(response, in: "exists", accepting: [200])
         return true
     }
 
-    public func delete(key: String, in bucket: BucketName) async throws {
+    @concurrent public func delete(key: String, in bucket: BucketName) async throws {
         let response = try await send("DELETE", bucket: bucket, key: key)
         // S3 answers 204 whether or not the object existed; a 404 is the same outcome.
         try require(response, in: "delete", accepting: [200, 204, Self.notFound])
     }
 
-    public func keys(withPrefix prefix: String, in bucket: BucketName) async throws -> [String] {
+    @concurrent public func keys(withPrefix prefix: String, in bucket: BucketName) async throws -> [String] {
         var collected: [String] = []
         var token: String?
         repeat {
