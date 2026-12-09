@@ -18,7 +18,14 @@ labels:
   platform: linux/amd64
 
 variables:
-  - &swift_image "swift:6.3-jammy"  # Docker Hub official Linux stable; CoreKit is swift-tools 6.1, within range
+  # Docker Hub official Linux stable. CoreKit is swift-tools 6.2 since spec
+  # 4179a346 W1, and 6.3 >= 6.2, so this image needs no change — MEASURED before
+  # that wave merged, which the spec's Risks section required of every CI image.
+  # The other two surfaces were measured with it: the macOS gate runs on the
+  # maintainer's own Mac (Apple Swift 6.4.2) and musl-cross against the installed
+  # Static Linux SDK (swift-6.4.2-RELEASE_static-linux-0.1.0). If this image is
+  # ever pinned BELOW 6.2, `swift build` fails on the manifest, not on the code.
+  - &swift_image "swift:6.3-jammy"
 
 steps:
   linux-build:

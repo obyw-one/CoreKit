@@ -62,7 +62,10 @@ public struct RepositoryConfigEndpoint: ConfigEndpoint {
         self.repository = repository
     }
 
-    public func fetchConfig(_ query: AppConfigQuery) async throws -> AppConfig {
+    // BR-62-03: the injected repository reads the config entry from its backing
+    // (disk, object store or network) and decodes it. The mark is on this seam
+    // rather than trusted from the repository, which is an existential.
+    @concurrent public func fetchConfig(_ query: AppConfigQuery) async throws -> AppConfig {
         do {
             return try await repository.get(query.storageKey)
         } catch let error as CacheRepositoryError {

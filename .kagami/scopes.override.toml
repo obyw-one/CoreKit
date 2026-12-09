@@ -304,3 +304,32 @@ test_file_patterns = ["**/CoreKitTests/Reachability/**.swift"]
 expected_test_min = 8
 timeout_seconds = 300
 description = "ReachabilityProviding: fanout replay/multicast/finish, getifaddrs classification, T-L-08. Run: kagami test --scope CoreKitReachability"
+
+[[scopes]]
+# Spec 4179a346 W1's declared gate: `kagami test --scope CoreKit --strict`.
+#
+# It is NOT an aggregate of the twenty CoreKit* scopes above, and could not be:
+# `CoreKitGate`'s ratchet asserts `census.shared.isEmpty` — every test file is
+# run by EXACTLY ONE declared scope — so a scope whose glob reached the existing
+# tree would turn that gate red by existing. This scope owns one directory,
+# `Tests/CoreKitTests/LanguageMode/`, which no other scope's glob matches, and
+# it runs the wave's own tests: T-62-02 (SE-0461 pinned as behaviour) and
+# T-62-04 (the floors did not move with the tools version).
+name = "CoreKit"
+test_target_name = "CoreKitTests"
+package_path = "."
+type_patterns = ["ApproachableConcurrencyTests", "PackageManifestRatchetTests"]
+test_file_patterns = ["**/CoreKitTests/LanguageMode/**.swift"]
+# MEASURED by the runner, not inferred (run 2463F035, 10/10 in 5.2s): 4 tests in
+# ApproachableConcurrencyTests + 6 in PackageManifestRatchetTests = 10.
+#
+# My first figure here was 12, from assuming the runner expands the 4-case
+# parameterised floor test into 4 counted tests. IT DOES NOT — it counts test
+# FUNCTIONS, so `deploymentFloorsAreUnmoved` is 1 of the 6 however many
+# arguments it takes. `--strict` caught it ("expected_test_min = 12 but only 10
+# test(s) executed") instead of letting an inferred floor sit in the registry
+# being wrong in the lenient direction, which is the same lesson the
+# CoreKitJSON floor above records.
+expected_test_min = 10
+timeout_seconds = 300
+description = "Swift 6.2 language mode: SE-0461 caller isolation vs @concurrent, and the manifest ratchet. Run: kagami test --scope CoreKit --strict"

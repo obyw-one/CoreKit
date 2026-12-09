@@ -199,6 +199,10 @@ custom_rules:
       - comment.mark
       - comment.url
       - string
+    # CoreKit DEFINES the fleet codec (JSON/JSONCoding.swift) and the cache's own codec (Cache/CacheCodec.swift):
+    # they construct the encoders and decoders everyone else is told to borrow. This is the one exemption the rule
+    # above allows a repo, by path, in its own copy.
+    excluded: "Sources/CoreKit/(JSON/JSONCoding|Cache/CacheCodec)\\.swift"
     message: "Encode and decode through the fleet codec (JSONCoding / ShikkiJSONCodec), never a bare JSONEncoder()/JSONDecoder()/JSONSerialization — only the file that DEFINES the codec may construct one"
     severity: error
 
