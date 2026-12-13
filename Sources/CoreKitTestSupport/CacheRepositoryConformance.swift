@@ -22,14 +22,14 @@ public struct CacheConformanceConfig: Sendable {
     public var invalidateTime: InvalidateTime
     public var envelope: EnvelopeMode
     public var naming: FileNaming
-    public var codec: CacheCodec
+    public var codec: any JSONCoding
 
     public init(
         name: String,
         invalidateTime: InvalidateTime = .inTime(ttl: 3600),
         envelope: EnvelopeMode = .container,
         naming: FileNaming = .legacy,
-        codec: CacheCodec = .default
+        codec: any JSONCoding = .cache
     ) {
         self.name = name
         self.invalidateTime = invalidateTime
@@ -302,7 +302,7 @@ private struct Runner: Sendable {
         guard let bytes = try await harness.storedBytes("\(name)-a.cache") else {
             return await recorder.fail("no bytes under the legacy entry name \(name)-a.cache")
         }
-        let probe = try JSONDecoder().decode(EnvelopeProbe.self, from: bytes)
+        let probe = try JSONCodec(flavour: .numericDates).decode(EnvelopeProbe.self, from: bytes)
         await recorder.expect(
             probe.body != nil && probe.timestamp != nil && probe.modelType != nil,
             ".container bytes must carry body, timestamp and modelType")
@@ -316,9 +316,9 @@ private struct Runner: Sendable {
             return await recorder.fail("no bytes under the legacy entry name \(name)-a.cache")
         }
         await recorder.expect(
-            (try? JSONDecoder().decode(ConformancePayload.self, from: bytes)) == payload(7),
+            (try? JSONCodec(flavour: .numericDates).decode(ConformancePayload.self, from: bytes)) == payload(7),
             ".raw bytes must BE the model's JSON")
-        let probe = try JSONDecoder().decode(EnvelopeProbe.self, from: bytes)
+        let probe = try JSONCodec(flavour: .numericDates).decode(EnvelopeProbe.self, from: bytes)
         await recorder.expect(
             probe.body == nil && probe.timestamp == nil && probe.modelType == nil, ".raw bytes must carry no envelope keys")
     }

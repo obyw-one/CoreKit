@@ -7,6 +7,8 @@ snake_case record shape PocketBase serves. The same `Codable` decodes it from ev
 import CoreKit
 
 func bootstrap(directory: URL) async {
+    // Once at launch, with the app's other assemblies: a `.raw` cache resolves its codec from the container.
+    CoreKitJSONCodecAssembly().assemble(container: .default, environment: .production)
     let query = AppConfigQuery(appId: "demo", environment: "prod")
     // The source: any ConfigEndpoint. This one reads a settings file held in a CacheRepository.
     let settings = CacheRepository<AppConfig>(

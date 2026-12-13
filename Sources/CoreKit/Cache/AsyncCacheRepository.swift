@@ -54,7 +54,7 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
     public var name: String { engine.name }
     public var envelope: EnvelopeMode { engine.envelope }
     public var naming: FileNaming { engine.naming }
-    public var codec: CacheCodec { engine.codec }
+    public var codec: any JSONCoding { engine.codec }
 
     /// - Parameters:
     ///   - name: the cache's name — the stem of every legacy entry name.
@@ -68,7 +68,7 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
         invalidateTime: InvalidateTime = .inTime(ttl: 7 * 24 * 60 * 60),
         envelope: EnvelopeMode = .container,
         naming: FileNaming = .legacy,
-        codec: CacheCodec = .default,
+        codec: any JSONCoding = .cache,
         backing: some CacheBacking
     ) {
         engine = CacheEntryEngine(
@@ -110,7 +110,9 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
         for entry in names where engine.isListable(entry) {
             do {
                 guard let blob = try await backing.fetch(entry) else { continue }
-                if let model = engine.listedModel(from: blob, entry: entry) { out.append(model) }
+                if let model = try engine.listedModel(from: blob, entry: entry) { out.append(model) }
+            } catch let error as JSONCodingError {
+                throw error
             } catch {
                 // One unreadable entry does not fail the enumeration; it is skipped and said so.
                 AppLog.cache.error("AsyncCacheRepository.list skipped unreadable entry \(entry): \(error)")
@@ -124,6 +126,8 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
         let bytes: Data
         do {
             bytes = try engine.encode(data)
+        } catch let error as JSONCodingError {
+            throw error
         } catch {
             AppLog.cache.error("Cache save error: \(error)")
             throw CacheRepositoryError.encodedError

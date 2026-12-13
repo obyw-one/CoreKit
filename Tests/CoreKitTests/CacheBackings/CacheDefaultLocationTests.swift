@@ -12,6 +12,7 @@ private struct Sandbox {
     let root: URL
 
     init() throws {
+        registerFleetCodecs()
         root = try scratch.makeScratchDir(scope: "cache-default-location")
     }
 
@@ -96,7 +97,7 @@ extension ResolvePropertyWrapperTests {
         func noLayerIsNamed() throws {
             let previous = Container.default
             defer { Container.default = previous }
-            Container.default = Container(name: "empty")
+            Container.default = Container.withFleetCodecs(name: "empty")
 
             let name = "nolayer-\(UUID().uuidString.prefix(8))"
             let cache = CacheRepository<ConformancePayload>(name)
@@ -120,7 +121,7 @@ extension ResolvePropertyWrapperTests {
             defer { box.sweep() }
             let previous = Container.default
             defer { Container.default = previous }
-            let container = Container(name: "with-layer")
+            let container = Container.withFleetCodecs(name: "with-layer")
             DIAssemblyResourcePaths(layer: try box.layer()).assemble(container: container, environment: .production)
             Container.default = container
 
@@ -136,7 +137,7 @@ extension ResolvePropertyWrapperTests {
         func explicitNil() {
             let previous = Container.default
             defer { Container.default = previous }
-            Container.default = Container(name: "empty")
+            Container.default = Container.withFleetCodecs(name: "empty")
             let missing: URL? = nil
             let cache = CacheRepository<ConformancePayload>("nil-url", baseDirectory: missing)
             #expect(throws: CacheLocationError.self) { try cache.save("a", data: sample) }

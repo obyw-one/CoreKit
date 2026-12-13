@@ -19,6 +19,7 @@ final class CacheNamingCodecTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
+        registerFleetCodecs()
         dir = TestScratch.forPackage().scratchRoot(scope: "cache-tests")
             .appending(path: "cache-naming-codec-\(UUID().uuidString)", directoryHint: .notDirectory)
     }
@@ -79,7 +80,7 @@ final class CacheNamingCodecTests: XCTestCase {
         XCTAssertEqual(try cache.get("42"), TestModel(id: 42, name: "c"))
     }
 
-    // MARK: - CacheCodec (.raw only)
+    // MARK: - JSONCodec flavours (.raw only)
 
     func testHumanReadableCodec_iso8601RoundTripAndShape() throws {
         let cache = CacheRepository<DatedModel>(

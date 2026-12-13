@@ -21,6 +21,10 @@ struct TestUser: Codable, Sendable, Equatable {
 @Suite("AuthPersistenceManager")
 struct AuthPersistenceManagerTests {
 
+    init() {
+        registerFleetCodecs()
+    }
+
     // MARK: - Token tests (mock-based, no disk I/O)
 
     @Test("Save and retrieve tokens")

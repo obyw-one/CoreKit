@@ -71,6 +71,10 @@ private enum AppFlag: String, FeatureFlagKey {
 @Suite("docs/*.md examples compile and do what the page says")
 struct DocsExamplesTests {
 
+    init() {
+        registerFleetCodecs()
+    }
+
     @Test("cache.md: the same code over a folder and over memory")
     func swapping() async throws {
         let scratch = TestScratch.forPackage()
