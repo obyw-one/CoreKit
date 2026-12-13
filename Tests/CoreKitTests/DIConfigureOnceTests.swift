@@ -3,6 +3,7 @@
 // non-throwing resolve. Added for CoreKit 0.10.1 (shikki#1784 review: the
 // once-mechanism is the kit's, the assemblies stay the app's).
 import CoreKit
+import CoreKitTestSupport
 import Foundation
 import Testing
 
@@ -52,7 +53,7 @@ struct DIConfigureOnceTests {
     func configuresOnce() throws {
         let previousDefault = Container.default
         defer { Container.default = previousDefault }
-        DI.reset()
+        resetDIKeepingFleetCodecs()
         #expect(!DI.isConfigured)
         let runs = Counter()
 
@@ -74,9 +75,9 @@ struct DIConfigureOnceTests {
     func resetArmsAgain() throws {
         let previousDefault = Container.default
         defer { Container.default = previousDefault }
-        DI.reset()
+        resetDIKeepingFleetCodecs()
         DI.configureIfNeeded(for: .mock) { [PingAssembly(token: "before")] }
-        DI.reset()
+        resetDIKeepingFleetCodecs()
         #expect(!DI.isConfigured)
         DI.configureIfNeeded(for: .mock) { [PingAssembly(token: "after")] }
         #expect(try Container.default.resolve(PingProtocol.self).token == "after")
@@ -86,7 +87,7 @@ struct DIConfigureOnceTests {
     func configureMarksConfigured() {
         let previousDefault = Container.default
         defer { Container.default = previousDefault }
-        DI.reset()
+        resetDIKeepingFleetCodecs()
         DI.configure(for: .production, assemblies: [PingAssembly(token: "plain")])
         #expect(DI.isConfigured)
         let runs = Counter()
@@ -101,7 +102,7 @@ struct DIConfigureOnceTests {
     func racersBuildOne() async throws {
         let previousDefault = Container.default
         defer { Container.default = previousDefault }
-        DI.reset()
+        resetDIKeepingFleetCodecs()
         let runs = Counter()
         await withTaskGroup(of: Void.self) { group in
             for index in 0..<32 {
@@ -121,7 +122,7 @@ struct DIConfigureOnceTests {
     func requireResolves() {
         let previousDefault = Container.default
         defer { Container.default = previousDefault }
-        DI.reset()
+        resetDIKeepingFleetCodecs()
         DI.configureIfNeeded(for: .mock) { [PingAssembly(token: "required")] }
         let ping = DI.require(PingProtocol.self)
         #expect(ping.token == "required")

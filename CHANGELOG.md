@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.21.0 (2026-12-13): Swift 6.2, and the cache codec is a `JSONCodec` flavour resolved through DI
+
+Two PRs. **Breaking**: `CacheCodec` is removed. CoreKit is pre-1.0, which is why this is a minor and not a major.
+
+### Breaking: `CacheCodec` is removed (#62)
+
+There is one codec type, `JSONCodec`, and one service type in the container, `(any JSONCoding).self`, with named slots. What
+`CacheCodec` configured is now two `JSONCodec.Flavour` cases:
+
+| was | now |
+|---|---|
+| `CacheCodec.default` | `JSONCodec(flavour: .numericDates)`: numeric dates, compact, keys unsorted. The historical `.raw` bytes, so existing files keep reading. |
+| `CacheCodec.humanReadable` | `JSONCodec(flavour: .humanReadable)`: ISO 8601 dates, pretty, sorted keys, slashes escaped. Byte-identical to before. |
+
+- **Register `CoreKitJSONCodecAssembly` at launch.** A cache's `codec:` parameter is now `any JSONCoding` and defaults to
+  `.cache`, which resolves the codec registered under the name `"cache"` in `Container.default`. The same holds for
+  `prettyJSON(using:)`, `compactJSON(using:)` and `Dictionary.decode(using:)`. An app that builds a cache, or calls
+  one of these, with no codec passed and no assembly registered gets `JSONCodingError.notRegistered(name:)` on first use.
+  It never silently picks a default. `CoreKitJSONCodecAssembly` moved next to the other assemblies and registers the unnamed
+  fleet codec, one slot per flavour, and `"cache"`.
+- **Every envelope uses the injected codec**, the `.container` one included. Its bytes are unchanged, because `.cache`
+  resolves the `numericDates` codec.
+- **`repository.codec` is `any JSONCoding`**, not `CacheCodec`.
+- **Added**: `ResolvedJSONCoding` (a `JSONCoding` that looks up its slot in the container at first use and throws a typed
+  error on a miss), `JSONCodingError`, `JSONCodec.cacheSlot`, and the test-support helpers `registerFleetCodecs()` and
+  `Container.withFleetCodecs(name:)`.
+- **Behaviour change**: `prettyJSON()` and `compactJSON()` now write ISO 8601 dates and sorted keys, and `prettyJSON()` no
+  longer escapes slashes. `Dictionary.decode()` reads a date field as an ISO 8601 string and no longer accepts a number.
+  `Dictionary.toJSON()` is unchanged, since an untyped `[String: Any]` is not `Encodable`.
+
+To migrate: register `CoreKitJSONCodecAssembly()` once at launch (`DI.configure(for:assemblies:)`), replace
+`CacheCodec.default` with `JSONCodec(flavour: .numericDates)` and `CacheCodec.humanReadable` with `.humanReadable`, and in
+tests call `registerFleetCodecs()`.
+
+### Changed: CoreKit moves to Swift 6.2 (#60)
+
+`swift-tools-version: 6.2` with the Swift 6 language mode declared, and `NonisolatedNonsendingByDefault` and
+`InferIsolatedConformances` on all seven targets through one shared setting. The nonisolated async paths that must leave the
+caller's actor (blocking file I/O, the S3 round trips, the codec in `AsyncCacheRepository`) are marked `@concurrent`.
+`BaseCoordinator` is now `@MainActor Coordinator`: an app target with an `@MainActor` class conforming to an
+`Identifiable`-refining protocol needs the same shape. A consumer now needs a Swift 6.2 toolchain. Deployment floors are
+unmoved (iOS 17, macOS 14, tvOS 18, visionOS 1).
+
 ## 0.20.0 (2026-12-08): `JSONValue` is written as a literal
 
 One PR. **Additive**: nothing public was removed, which is why this is a minor.

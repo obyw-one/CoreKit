@@ -1,14 +1,15 @@
+import CoreKitTestSupport
 import XCTest
 @testable import CoreKit
 
 final class ResolveTests: XCTestCase {
     override func setUp() {
         super.setUp()
-        DI.reset()
+        resetDIKeepingFleetCodecs()
     }
 
     override func tearDown() {
-        DI.reset()
+        resetDIKeepingFleetCodecs()
         super.tearDown()
     }
 
@@ -111,7 +112,7 @@ final class ResolveTests: XCTestCase {
         Container.default.register(String.self) { _ in "before-reset" }
         XCTAssertTrue(Container.default.isRegistered(String.self))
 
-        DI.reset()
+        resetDIKeepingFleetCodecs()
         XCTAssertFalse(Container.default.isRegistered(String.self))
     }
 

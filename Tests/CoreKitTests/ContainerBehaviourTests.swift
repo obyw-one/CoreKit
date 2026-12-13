@@ -10,6 +10,7 @@
 //
 
 import CoreKit
+import CoreKitTestSupport
 import Foundation
 import Testing
 
@@ -566,7 +567,7 @@ struct ResolvePropertyWrapperTests {
         let previousDefault = Container.default
         defer { Container.default = previousDefault }
 
-        let container = Container(name: "PropertyWrapperTest")
+        let container = Container.withFleetCodecs(name: "PropertyWrapperTest")
         Container.default = container
 
         try container.register(TestServiceProtocol.self, scope: .cached) { _ in
@@ -587,7 +588,7 @@ struct ResolvePropertyWrapperTests {
         let previousDefault = Container.default
         defer { Container.default = previousDefault }
 
-        let container = Container(name: "OptionalPropertyWrapperTest")
+        let container = Container.withFleetCodecs(name: "OptionalPropertyWrapperTest")
         Container.default = container
 
         @MainActor struct TestViewModel {
@@ -604,7 +605,7 @@ struct ResolvePropertyWrapperTests {
         let previousDefault = Container.default
         defer { Container.default = previousDefault }
 
-        let container = Container(name: "OptionalPropertyWrapperWithValueTest")
+        let container = Container.withFleetCodecs(name: "OptionalPropertyWrapperWithValueTest")
         Container.default = container
 
         container.register(TestServiceProtocol.self) { _ in
