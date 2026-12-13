@@ -120,10 +120,15 @@ public protocol SynchronousCacheBacking: CacheBacking {
     func names() throws -> [String]
 }
 
+/// The async facade over a synchronous backing.
+///
+/// Each member performs blocking file I/O, so each is `@concurrent`: without it a plain
+/// `nonisolated async` function runs on the caller's actor, and a `@MainActor` caller would do the
+/// disk access on the main actor.
 extension SynchronousCacheBacking {
-    public func fetch(_ entry: String) async throws -> CacheBlob? { try read(entry) }
-    public func put(_ data: Data, as entry: String) async throws { try write(data, as: entry) }
-    public func delete(_ entry: String) async throws -> Bool { try remove(entry) }
-    public func has(_ entry: String) async throws -> Bool { try contains(entry) }
-    public func entries() async throws -> [String] { try names() }
+    @concurrent public func fetch(_ entry: String) async throws -> CacheBlob? { try read(entry) }
+    @concurrent public func put(_ data: Data, as entry: String) async throws { try write(data, as: entry) }
+    @concurrent public func delete(_ entry: String) async throws -> Bool { try remove(entry) }
+    @concurrent public func has(_ entry: String) async throws -> Bool { try contains(entry) }
+    @concurrent public func entries() async throws -> [String] { try names() }
 }

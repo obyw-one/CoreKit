@@ -118,8 +118,12 @@ public extension Coordinator {
 
 // MARK: - Base implementation for `any Coordinator`
 
+/// The `@MainActor Coordinator` conformance is required by `InferIsolatedConformances`: the class
+/// is main-actor isolated, so its `Identifiable` conformance is inferred isolated, and the
+/// compiler refuses the unannotated `Coordinator` conformance. No reachable API changes, because
+/// `Coordinator` was already `@MainActor`.
 @MainActor
-open class BaseCoordinator<U: Hashable, P: View>: Coordinator {
+open class BaseCoordinator<U: Hashable, P: View>: @MainActor Coordinator {
     public typealias UserAction = U
     public typealias Presenter = P
 

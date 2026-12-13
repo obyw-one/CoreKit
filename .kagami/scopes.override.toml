@@ -304,3 +304,16 @@ test_file_patterns = ["**/CoreKitTests/Reachability/**.swift"]
 expected_test_min = 8
 timeout_seconds = 300
 description = "ReachabilityProviding: fanout replay/multicast/finish, getifaddrs classification, T-L-08. Run: kagami test --scope CoreKitReachability"
+
+[[scopes]]
+# Gate of the Swift 6.2 language-mode change. It owns only Tests/CoreKitTests/LanguageMode/, because the
+# CoreKitGate ratchet requires every test file to belong to exactly one scope.
+name = "CoreKit"
+test_target_name = "CoreKitTests"
+package_path = "."
+type_patterns = ["ApproachableConcurrencyTests", "PackageManifestRatchetTests"]
+test_file_patterns = ["**/CoreKitTests/LanguageMode/**.swift"]
+# The runner counts test functions, not parameterised cases: 4 + 6 = 10.
+expected_test_min = 10
+timeout_seconds = 300
+description = "Swift 6.2 language mode: SE-0461 caller isolation vs @concurrent, and the manifest ratchet. Run: kagami test --scope CoreKit --strict"

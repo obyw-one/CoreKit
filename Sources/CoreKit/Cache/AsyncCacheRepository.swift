@@ -78,14 +78,16 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
 
     // MARK: - RepositoryProtocol
 
-    public func get(_ id: String) async throws -> T {
+    /// Reads the entry from the backing and decodes it. Every entry point of this type is
+    /// `@concurrent`, so the backing access and the JSON decoding never run on the caller's actor.
+    @concurrent public func get(_ id: String) async throws -> T {
         try await load(id, hasNetwork: true)
     }
 
     /// Like ``get(_:)``, consulting network reachability: when offline an
     /// expired entry is still served, so a remote cache keeps working
     /// without a connection.
-    public func get(_ id: String, checkNetworkReachability: Bool) async throws -> T {
+    @concurrent public func get(_ id: String, checkNetworkReachability: Bool) async throws -> T {
         let hasNetwork: Bool
         if checkNetworkReachability {
             let interfaceType = await NetworkReachabilityStore.shared.interfaceType
@@ -96,7 +98,7 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
         return try await load(id, hasNetwork: hasNetwork)
     }
 
-    public func list() async throws -> [T] {
+    @concurrent public func list() async throws -> [T] {
         let names: [String]
         do {
             names = try await backing.entries()
@@ -117,7 +119,7 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
         return out
     }
 
-    public func save(_ id: String, data: T) async throws {
+    @concurrent public func save(_ id: String, data: T) async throws {
         let entry = engine.entry(for: id)
         let bytes: Data
         do {
@@ -134,7 +136,7 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
         }
     }
 
-    public func delete(_ id: String) async throws {
+    @concurrent public func delete(_ id: String) async throws {
         let entry = engine.entry(for: id)
         let removed: Bool
         do {
@@ -148,7 +150,7 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
 
     /// Whether an entry is held for `id`. A backing that cannot be reached
     /// throws: absent and unreachable are different answers.
-    public func exists(_ id: String) async throws -> Bool {
+    @concurrent public func exists(_ id: String) async throws -> Bool {
         let entry = engine.entry(for: id)
         do {
             return try await backing.has(entry)
@@ -159,7 +161,7 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
 
     // MARK: - Private
 
-    private func load(_ id: String, hasNetwork: Bool) async throws -> T {
+    @concurrent private func load(_ id: String, hasNetwork: Bool) async throws -> T {
         let entry = engine.entry(for: id)
         let blob: CacheBlob?
         do {
