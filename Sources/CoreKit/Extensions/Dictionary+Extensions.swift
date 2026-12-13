@@ -23,7 +23,7 @@ public extension Dictionary where Key: ExpressibleByStringLiteral, Value: AnyObj
 
     /// Decodes this dictionary into `DecodableType` through the fleet codec registered in the
     /// container, so a date field is read as an ISO 8601 string.
-    func decode<DecodableType: Decodable>(using codec: any JSONCoding = JSONCodec.resolved()) throws -> DecodableType {
+    func decode<DecodableType: Decodable>(using codec: any JSONCoding = ResolvedJSONCoding()) throws -> DecodableType {
         try codec.decode(DecodableType.self, from: try self.toJSON())
     }
 }
@@ -42,7 +42,7 @@ public extension Dictionary where Key: ExpressibleByStringLiteral, Value: Any {
 
     /// Decodes this dictionary into `DecodableType` through the fleet codec registered in the
     /// container, so a date field is read as an ISO 8601 string.
-    func decode<DecodableType: Decodable>(using codec: any JSONCoding = JSONCodec.resolved()) throws -> DecodableType {
+    func decode<DecodableType: Decodable>(using codec: any JSONCoding = ResolvedJSONCoding()) throws -> DecodableType {
         try codec.decode(DecodableType.self, from: try self.toJSON())
     }
 }

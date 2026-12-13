@@ -14,7 +14,7 @@ final class CacheRepositoryTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        CoreKitJSONCodecAssembly().assemble(container: .default, environment: .mock)
+        registerFleetCodecs()
         scratch = TestScratch.forPackage().scratchRoot(scope: "cache-tests")
             .appending(path: "CacheRepoTests-default-\(UUID().uuidString)", directoryHint: .isDirectory)
         cache = CacheRepository<TestModel>("CacheRepoTests", invalidateTime: .inTime(ttl: 3600), baseDirectory: scratch!)

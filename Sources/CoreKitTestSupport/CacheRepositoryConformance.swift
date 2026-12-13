@@ -29,7 +29,7 @@ public struct CacheConformanceConfig: Sendable {
         invalidateTime: InvalidateTime = .inTime(ttl: 3600),
         envelope: EnvelopeMode = .container,
         naming: FileNaming = .legacy,
-        codec: any JSONCoding = CacheCodec.default
+        codec: any JSONCoding = .cache
     ) {
         self.name = name
         self.invalidateTime = invalidateTime

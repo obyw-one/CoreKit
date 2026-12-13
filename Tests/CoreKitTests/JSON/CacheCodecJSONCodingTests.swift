@@ -51,44 +51,40 @@ struct CacheCodecJSONCodingTests {
         #expect(cache as? CacheCodec == CacheCodec.default)
     }
 
-    @Test("resolve() answers what the container registers for the cache")
-    func resolveUsesTheContainer() throws {
+    @Test(".cache resolves what the container registers for the cache, at each use")
+    func cacheResolvesFromTheContainer() throws {
         let container = Container(name: "CacheCodecJSONCodingTests.spy")
         container.register((any JSONCoding).self, name: CacheCodec.registrationName) { _ in SpyCodec() }
-        let data = try CacheCodec.resolve(in: container).encode(row)
+        let data = try ResolvedJSONCoding(name: CacheCodec.registrationName, container: container).encode(row)
         #expect(String(bytes: data, encoding: .utf8) == "{\"spy\":true}")
     }
 
-    @Test("resolve() fails with a typed error naming the missing registration, and picks no default")
-    func resolveFailsLoudly() {
+    @Test("an unregistered slot fails with a typed error naming it, and picks no default")
+    func resolvedFailsLoudly() {
         let empty = Container(name: "CacheCodecJSONCodingTests.empty")
-        #expect(throws: CacheCodecError.notRegistered(name: "cache")) {
-            try CacheCodec.resolve(in: empty)
-        }
+        let codec = ResolvedJSONCoding(name: CacheCodec.registrationName, container: empty)
+        #expect(throws: JSONCodingError.notRegistered(name: "cache")) { try codec.encode(row) }
+        #expect(throws: JSONCodingError.notRegistered(name: "cache")) { try codec.decode(Row.self, from: Data()) }
     }
 
-    @Test("a .raw cache without a registered codec fails on use with that error; the other envelopes do not need one")
+    @Test("a .raw cache with the default codec and no registration fails on use; the other envelopes do not")
     func rawNeedsTheRegistration() throws {
-        let empty = Container(name: "CacheCodecJSONCodingTests.rawNeedsIt")
+        let unregistered = ResolvedJSONCoding(name: CacheCodec.registrationName, container: Container(name: "CacheCodecJSONCodingTests.rawNeedsIt"))
         func engine(_ envelope: EnvelopeMode) -> CacheEntryEngine<Stamp> {
-            CacheEntryEngine(
-                name: "x", invalidateTime: .never, envelope: envelope, naming: .legacy, codec: nil, container: empty)
+            CacheEntryEngine(name: "x", invalidateTime: .never, envelope: envelope, naming: .legacy, codec: unregistered)
         }
-        #expect(throws: CacheCodecError.notRegistered(name: "cache")) {
-            try engine(.raw).encode(Stamp(at: row.at))
-        }
-        #expect(throws: CacheCodecError.notRegistered(name: "cache")) {
+        #expect(throws: JSONCodingError.notRegistered(name: "cache")) { try engine(.raw).encode(Stamp(at: row.at)) }
+        #expect(throws: JSONCodingError.notRegistered(name: "cache")) {
             try engine(.raw).decode(CacheBlob(data: Data("{}".utf8), modified: nil), hasNetwork: true)
         }
-        _ = try engine(.container).encode(Stamp(at: row.at))
     }
 
-    @Test("an explicit codec needs no registration")
-    func explicitCodecNeedsNoRegistration() throws {
-        let engine = CacheEntryEngine<Row>(
-            name: "x", invalidateTime: .never, envelope: .raw, naming: .legacy, codec: .humanReadable,
-            container: Container(name: "CacheCodecJSONCodingTests.explicit"))
-        #expect(try engine.encode(row).isEmpty == false)
+    @Test("the engine uses its injected codec for every envelope, so no second codec is read")
+    func engineHasOneCodec() throws {
+        let engine = CacheEntryEngine<Stamp>(
+            name: "x", invalidateTime: .never, envelope: .container, naming: .legacy, codec: SpyCodec())
+        let text = try #require(String(bytes: try engine.encode(Stamp(at: row.at)), encoding: .utf8))
+        #expect(text == "{\"spy\":true}")
     }
 
     @Test("a cache's .raw envelope writes and reads through the codec it was given")

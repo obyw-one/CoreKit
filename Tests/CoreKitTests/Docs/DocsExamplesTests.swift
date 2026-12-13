@@ -71,6 +71,10 @@ private enum AppFlag: String, FeatureFlagKey {
 @Suite("docs/*.md examples compile and do what the page says")
 struct DocsExamplesTests {
 
+    init() {
+        registerFleetCodecs()
+    }
+
     @Test("cache.md: the same code over a folder and over memory")
     func swapping() async throws {
         let scratch = TestScratch.forPackage()
@@ -137,7 +141,6 @@ struct DocsExamplesTests {
         let scratch = TestScratch.forPackage()
         let directory = try scratch.makeScratchDir(scope: "docs-config")
         defer { scratch.sweep(directory) }
-        CoreKitJSONCodecAssembly().assemble(container: .default, environment: .production)
         let query = AppConfigQuery(appId: "demo", environment: "prod")
         let settings = CacheRepository<AppConfig>(
             "settings", invalidateTime: .never, baseDirectory: directory, envelope: .raw, naming: .bareId(ext: "json"))

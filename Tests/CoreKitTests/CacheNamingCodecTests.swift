@@ -19,7 +19,7 @@ final class CacheNamingCodecTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        CoreKitJSONCodecAssembly().assemble(container: .default, environment: .mock)
+        registerFleetCodecs()
         dir = TestScratch.forPackage().scratchRoot(scope: "cache-tests")
             .appending(path: "cache-naming-codec-\(UUID().uuidString)", directoryHint: .notDirectory)
     }

@@ -113,21 +113,3 @@ public extension JSONCoding where Self == JSONCodec {
         Container.default.resolveOptional((any JSONCoding).self) ?? JSONCodec()
     }
 }
-
-// MARK: - Assembly
-
-/// Registers the ``JSONCoding`` slot with the fleet default, and the cache's slot (``CacheCodec``)
-/// under its own name.
-///
-/// The same codec in `.production` and `.mock`: it is pure (no I/O, no
-/// clock), so a mock would only be a second configuration for a test to
-/// drift from. A test that needs to observe encoding registers its own spy.
-public struct CoreKitJSONCodecAssembly: DIAssembly {
-
-    public init() {}
-
-    public func assemble(container: Container, environment: DIEnvironment) {
-        container.register((any JSONCoding).self) { _ in JSONCodec() }
-        container.register((any JSONCoding).self, name: CacheCodec.registrationName) { _ in CacheCodec.default }
-    }
-}

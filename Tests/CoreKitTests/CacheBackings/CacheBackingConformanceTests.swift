@@ -8,6 +8,10 @@ import Testing
 @Suite("Cache behaviour is the same over every backing (T-11)")
 struct CacheBackingConformanceTests {
 
+    init() {
+        registerFleetCodecs()
+    }
+
     @Test(
         "the cache behaviour suite holds over each backing and facade",
         arguments: BackingKind.allCases, CacheRepositoryConformance.Check.allCases)

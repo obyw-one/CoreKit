@@ -1,4 +1,5 @@
 import CoreKit
+import CoreKitTestSupport
 import Foundation
 import Testing
 
@@ -6,6 +7,11 @@ import Testing
 /// the optional getters only ever served a log one-liner.
 @Suite("JSON helpers — throwing API, no swallowed errors")
 struct JSONHelpersTests {
+
+    init() {
+        registerFleetCodecs()
+    }
+
     private struct Sample: Codable, Equatable {
         let id: Int
         let path: String

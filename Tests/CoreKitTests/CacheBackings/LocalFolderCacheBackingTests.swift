@@ -8,6 +8,10 @@ import Testing
 @Suite("LocalFolderCacheBacking — one directory of files, contained (BR-RP-04)")
 struct LocalFolderCacheBackingTests {
 
+    init() {
+        registerFleetCodecs()
+    }
+
     private static let separator = PathVocabulary.wireSeparator
     private let scratch = TestScratch.forPackage()
 

@@ -24,7 +24,7 @@ private let sample = ConformancePayload(id: 1, name: "sample")
 struct CacheRepositoryBackingTests {
 
     init() {
-        CoreKitJSONCodecAssembly().assemble(container: .default, environment: .mock)
+        registerFleetCodecs()
     }
 
     // MARK: One consumer, any backing

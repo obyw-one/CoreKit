@@ -34,6 +34,10 @@ enum ConfigEndpointBackingKind: String, CaseIterable, Sendable {
 @Suite("ConfigEndpoint backings — the same AppConfig from each, no consumer changes (W5)")
 struct ConfigEndpointBackingTests {
 
+    init() {
+        registerFleetCodecs()
+    }
+
     private static let seeded = AppConfigQuery(appId: "demo", environment: "prod")
     private static let unknown = AppConfigQuery(appId: "ghost", environment: "prod")
 
@@ -106,7 +110,7 @@ struct ConfigEndpointBackingTests {
 
         #expect(file.lastPathComponent == "demo-prod.json")
         #expect(PathContainment.isContained(file, in: root))
-        let onDisk = try JSONDecoder().decode(AppConfig.self, from: Data(contentsOf: file))
+        let onDisk = try CacheCodec.default.decode(AppConfig.self, from: Data(contentsOf: file))
         #expect(onDisk == expected)
     }
 

@@ -20,6 +20,11 @@ import XCTest
 /// that CoreKit's standalone SPM test target does not have.
 final class FileIOProfileTests: XCTestCase {
 
+    override func setUp() {
+        super.setUp()
+        registerFleetCodecs()
+    }
+
     // MARK: - Helpers
 
     private func makeTempDir(_ label: String = "fio") -> URL {
@@ -115,10 +120,10 @@ final class FileIOProfileTests: XCTestCase {
 
         let fileURL = dir.appending(path: "DurableJSON-\(id).cache", directoryHint: .notDirectory)
         let raw = try Data(contentsOf: fileURL)
-        let json = try JSONSerialization.jsonObject(with: raw) as? [String: Any]
+        let json = try CacheCodec.default.decode(JSONValue.self, from: raw).objectValue
         XCTAssertNotNil(json, "durable-written file must be parseable JSON")
-        XCTAssertEqual(json?["id"] as? Int, 5)
-        XCTAssertEqual(json?["name"] as? String, "durable-json")
+        XCTAssertEqual(json?["id"]?.intValue, 5)
+        XCTAssertEqual(json?["name"]?.stringValue, "durable-json")
     }
 
     func testDurableProfileCreatesAndCleansLockFile() throws {

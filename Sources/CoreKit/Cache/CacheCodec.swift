@@ -63,35 +63,14 @@ public struct CacheCodec: JSONCoding, Equatable {
     }
 }
 
-// MARK: - Resolution
-
-/// A cache was asked for its codec and none is registered.
-public enum CacheCodecError: Error, Equatable, CustomStringConvertible {
-    case notRegistered(name: String)
-
-    public var description: String {
-        switch self {
-        case .notRegistered(let name):
-            "No JSONCoding is registered under '\(name)'. Assemble CoreKitJSONCodecAssembly, or register the cache's codec under that name, before using a .raw cache."
-        }
-    }
-}
+// MARK: - Registration
 
 public extension CacheCodec {
 
     /// The name the cache's codec is registered under in the DI container, next to the unnamed
-    /// fleet codec. ``CoreKitJSONCodecAssembly`` registers ``default`` there.
+    /// fleet codec. ``CoreKitJSONCodecAssembly`` registers ``default`` there, and ``ResolvedJSONCoding/cache``
+    /// resolves it.
     static let registrationName = "cache"
-
-    /// The codec registered under ``registrationName``. A missing registration throws
-    /// ``CacheCodecError/notRegistered(name:)``; there is no fallback.
-    static func resolve(in container: Container = .default) throws -> any JSONCoding {
-        do {
-            return try container.resolve((any JSONCoding).self, name: registrationName)
-        } catch ContainerError.notRegistered {
-            throw CacheCodecError.notRegistered(name: registrationName)
-        }
-    }
 }
 
 public extension JSONCoding where Self == CacheCodec {
