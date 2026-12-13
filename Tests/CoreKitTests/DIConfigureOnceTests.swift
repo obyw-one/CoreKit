@@ -59,11 +59,11 @@ struct DIConfigureOnceTests {
 
         DI.configureIfNeeded(for: .mock) {
             runs.bump()
-            return [PingAssembly(token: "first")]
+            return [PingAssembly(token: "first"), CoreKitJSONCodecAssembly()]
         }
         DI.configureIfNeeded(for: .mock) {
             runs.bump()
-            return [PingAssembly(token: "second")]
+            return [PingAssembly(token: "second"), CoreKitJSONCodecAssembly()]
         }
 
         #expect(runs.count == 1)
@@ -76,10 +76,10 @@ struct DIConfigureOnceTests {
         let previousDefault = Container.default
         defer { Container.default = previousDefault }
         resetDIKeepingFleetCodecs()
-        DI.configureIfNeeded(for: .mock) { [PingAssembly(token: "before")] }
+        DI.configureIfNeeded(for: .mock) { [PingAssembly(token: "before"), CoreKitJSONCodecAssembly()] }
         resetDIKeepingFleetCodecs()
         #expect(!DI.isConfigured)
-        DI.configureIfNeeded(for: .mock) { [PingAssembly(token: "after")] }
+        DI.configureIfNeeded(for: .mock) { [PingAssembly(token: "after"), CoreKitJSONCodecAssembly()] }
         #expect(try Container.default.resolve(PingProtocol.self).token == "after")
     }
 
@@ -88,12 +88,12 @@ struct DIConfigureOnceTests {
         let previousDefault = Container.default
         defer { Container.default = previousDefault }
         resetDIKeepingFleetCodecs()
-        DI.configure(for: .production, assemblies: [PingAssembly(token: "plain")])
+        DI.configure(for: .production, assemblies: [PingAssembly(token: "plain"), CoreKitJSONCodecAssembly()])
         #expect(DI.isConfigured)
         let runs = Counter()
         DI.configureIfNeeded(for: .mock) {
             runs.bump()
-            return [PingAssembly(token: "ignored")]
+            return [PingAssembly(token: "ignored"), CoreKitJSONCodecAssembly()]
         }
         #expect(runs.isEmpty, "configureIfNeeded must not replace a container the entry point composed")
     }
@@ -109,7 +109,7 @@ struct DIConfigureOnceTests {
                 group.addTask {
                     DI.configureIfNeeded(for: .mock) {
                         runs.bump()
-                        return [PingAssembly(token: "racer-\(index)")]
+                        return [PingAssembly(token: "racer-\(index)"), CoreKitJSONCodecAssembly()]
                     }
                 }
             }
@@ -123,7 +123,7 @@ struct DIConfigureOnceTests {
         let previousDefault = Container.default
         defer { Container.default = previousDefault }
         resetDIKeepingFleetCodecs()
-        DI.configureIfNeeded(for: .mock) { [PingAssembly(token: "required")] }
+        DI.configureIfNeeded(for: .mock) { [PingAssembly(token: "required"), CoreKitJSONCodecAssembly()] }
         let ping = DI.require(PingProtocol.self)
         #expect(ping.token == "required")
         let inferred: PingProtocol = DI.require()

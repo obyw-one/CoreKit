@@ -77,7 +77,9 @@ struct CoreKitEventBusAssemblyTests {
 
     @Test("DI.configure wires the slot through the public entry point")
     func diConfigureWiresTheSlot() async throws {
-        let container = DI.configure(for: .production, assemblies: [CoreKitEventBusAssembly()])
+        let previousDefault = Container.default
+        defer { Container.default = previousDefault }
+        let container = DI.configure(for: .production, assemblies: [CoreKitEventBusAssembly(), CoreKitJSONCodecAssembly()])
         let bus = try container.resolve((any EventBusProviding).self)
 
         let stream = await bus.subscribe(Ping.self, topic: "di.configure")
