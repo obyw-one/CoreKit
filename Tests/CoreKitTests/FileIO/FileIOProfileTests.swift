@@ -120,7 +120,7 @@ final class FileIOProfileTests: XCTestCase {
 
         let fileURL = dir.appending(path: "DurableJSON-\(id).cache", directoryHint: .notDirectory)
         let raw = try Data(contentsOf: fileURL)
-        let json = try CacheCodec.default.decode(JSONValue.self, from: raw).objectValue
+        let json = try JSONCodec(flavour: .numericDates).decode(JSONValue.self, from: raw).objectValue
         XCTAssertNotNil(json, "durable-written file must be parseable JSON")
         XCTAssertEqual(json?["id"]?.intValue, 5)
         XCTAssertEqual(json?["name"]?.stringValue, "durable-json")

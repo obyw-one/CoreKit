@@ -61,6 +61,6 @@ public struct ResolvedJSONCoding: JSONCoding {
 
 public extension JSONCoding where Self == ResolvedJSONCoding {
 
-    /// The codec registered for caches, under ``CacheCodec/registrationName``.
-    static var cache: ResolvedJSONCoding { ResolvedJSONCoding(name: CacheCodec.registrationName) }
+    /// The codec registered for caches, under ``JSONCodec/cacheSlot``.
+    static var cache: ResolvedJSONCoding { ResolvedJSONCoding(name: JSONCodec.cacheSlot) }
 }

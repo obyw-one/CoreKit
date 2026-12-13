@@ -210,7 +210,7 @@ final class CacheRepositoryTests: XCTestCase {
 
         let fileURL = dir.appending(path: "RawShape-\(id).cache", directoryHint: .notDirectory)
         let raw = try Data(contentsOf: fileURL)
-        let json = try CacheCodec.default.decode(JSONValue.self, from: raw).objectValue
+        let json = try JSONCodec(flavour: .numericDates).decode(JSONValue.self, from: raw).objectValue
         XCTAssertNotNil(json, "raw cache file must parse as a JSON object")
 
         // The direct-shape assertions.
@@ -242,7 +242,7 @@ final class CacheRepositoryTests: XCTestCase {
 
         let fileURL = dir.appending(path: "ContainerShape-\(id).cache", directoryHint: .notDirectory)
         let raw = try Data(contentsOf: fileURL)
-        let json = try CacheCodec.default.decode(JSONValue.self, from: raw).objectValue
+        let json = try JSONCodec(flavour: .numericDates).decode(JSONValue.self, from: raw).objectValue
         XCTAssertNotNil(json)
         XCTAssertNotNil(json?["body"], ".container file MUST contain 'body' envelope key")
         XCTAssertNotNil(json?["timestamp"], ".container file MUST contain 'timestamp' envelope key")

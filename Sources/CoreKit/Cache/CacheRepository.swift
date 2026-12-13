@@ -148,7 +148,7 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
     /// Filename derivation (see `FileNaming`). `.legacy` by default.
     public var naming: FileNaming { engine.naming }
 
-    /// JSON codec configuration — honored by `.raw` only (see `CacheCodec`).
+    /// JSON codec configuration — honored by `.raw` only (see ``JSONCodec/Flavour``).
     public var codec: any JSONCoding { engine.codec }
 
     /// Write-path profile controlling crash-atomicity and cross-process
@@ -178,7 +178,7 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
     ///     stores whose filename is a contract (see `FileNaming`).
     ///   - codec: JSON codec configuration for `.raw` files (dates /
     ///     pretty-print / sorted keys). `.container` ignores it by design —
-    ///     its byte shape is the historical envelope. See `CacheCodec`.
+    ///     its byte shape is the historical envelope. See ``JSONCodec/Flavour``.
     ///   - ioProfile: write-path profile. `.atomic` (default) is EXACTLY
     ///     the previous behavior — no change for existing callers.
     ///     Use `.durable` when multiple processes may write the same file.

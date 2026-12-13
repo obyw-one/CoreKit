@@ -1,7 +1,7 @@
 import Foundation
 
 /// Registers the ``JSONCoding`` slots: the fleet codec (unnamed), one named slot per
-/// ``JSONCodec/Flavour``, and the cache's codec under ``CacheCodec/registrationName``.
+/// ``JSONCodec/Flavour``, and the cache's codec under ``JSONCodec/cacheSlot``, which is the ``JSONCodec/Flavour/numericDates`` codec.
 ///
 /// The same registrations in `.production` and `.mock`: a codec is pure (no I/O, no clock), so a mock
 /// would only be a second configuration for a test to drift from. A test that needs to observe
@@ -24,6 +24,6 @@ public struct CoreKitJSONCodecAssembly: DIAssembly {
         for flavour in JSONCodec.Flavour.allCases where flavour != .standard {
             container.register((any JSONCoding).self, name: flavour.rawValue) { _ in JSONCodec(flavour: flavour) }
         }
-        container.register((any JSONCoding).self, name: CacheCodec.registrationName) { _ in CacheCodec.default }
+        container.register((any JSONCoding).self, name: JSONCodec.cacheSlot) { _ in JSONCodec(flavour: .numericDates) }
     }
 }

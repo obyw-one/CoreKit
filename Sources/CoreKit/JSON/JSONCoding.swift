@@ -53,7 +53,18 @@ public struct JSONCodec: JSONCoding {
         case canonical
         /// `standard` + snake_case keys — for a peer that reads snake_case.
         case snakeCase
+        /// Foundation's bare coders: dates as numbers of seconds since 2001, compact, keys unsorted.
+        /// The historical `.raw` cache bytes, so existing files keep reading. Registered as the cache's
+        /// codec under ``JSONCodec/cacheSlot``.
+        case numericDates
+        /// ISO 8601 dates, `prettyPrinted` and `sortedKeys`, slashes escaped: the `cat`/`jq`-able shape
+        /// of a typed file store (the `.shikki-unit.json` contract). Differs from ``pretty`` only by the
+        /// escaped slashes, which existing files already carry.
+        case humanReadable
     }
+
+    /// The name the cache's codec is registered under in the DI container.
+    public static let cacheSlot = "cache"
 
     public let flavour: Flavour
 
@@ -63,8 +74,12 @@ public struct JSONCodec: JSONCoding {
 
     private var encoder: JSONEncoder {
         let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
+        if flavour != .numericDates { encoder.dateEncodingStrategy = .iso8601 }
         switch flavour {
+        case .numericDates:
+            break
+        case .humanReadable:
+            encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
         case .standard:
             encoder.outputFormatting = [.sortedKeys]
         case .pretty:
@@ -80,7 +95,7 @@ public struct JSONCodec: JSONCoding {
 
     private var decoder: JSONDecoder {
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        if flavour != .numericDates { decoder.dateDecodingStrategy = .iso8601 }
         // Symmetric with the encoder: whatever `snakeCase` writes, this reads.
         if flavour == .snakeCase { decoder.keyDecodingStrategy = .convertFromSnakeCase }
         return decoder
@@ -98,6 +113,12 @@ public struct JSONCodec: JSONCoding {
 // MARK: - Resolution
 
 public extension JSONCoding where Self == JSONCodec {
+
+    /// `codec: .humanReadable` at a call site that takes any ``JSONCoding``.
+    static var humanReadable: JSONCodec { JSONCodec(flavour: .humanReadable) }
+
+    /// `codec: .numericDates` at a call site that takes any ``JSONCoding``.
+    static var numericDates: JSONCodec { JSONCodec(flavour: .numericDates) }
 
     /// The registered codec, or the fleet default — the default argument of
     /// every initialiser that takes a codec:

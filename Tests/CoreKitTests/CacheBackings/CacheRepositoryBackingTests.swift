@@ -186,7 +186,7 @@ struct CacheRepositoryBackingTests {
             envelope: .raw, naming: .bareId(ext: "json"), codec: .humanReadable, ioProfile: .plain)
         #expect(repository.name == "surface")
         #expect(repository.envelope == .raw)
-        #expect(try repository.codec as? CacheCodec == .humanReadable)
+        #expect((repository.codec as? JSONCodec)?.flavour == .humanReadable)
         #expect(repository.ioProfile == .plain)
         guard case .bareId(let ext) = repository.naming else {
             Issue.record("naming was not kept")

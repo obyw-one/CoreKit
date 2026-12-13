@@ -110,7 +110,7 @@ struct ConfigEndpointBackingTests {
 
         #expect(file.lastPathComponent == "demo-prod.json")
         #expect(PathContainment.isContained(file, in: root))
-        let onDisk = try CacheCodec.default.decode(AppConfig.self, from: Data(contentsOf: file))
+        let onDisk = try JSONCodec(flavour: .numericDates).decode(AppConfig.self, from: Data(contentsOf: file))
         #expect(onDisk == expected)
     }
 
