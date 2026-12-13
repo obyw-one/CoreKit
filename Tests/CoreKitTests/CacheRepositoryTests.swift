@@ -214,8 +214,8 @@ final class CacheRepositoryTests: XCTestCase {
         XCTAssertNotNil(json, "raw cache file must parse as a JSON object")
 
         // The direct-shape assertions.
-        XCTAssertEqual(json?["id"] as? Int, 99)
-        XCTAssertEqual(json?["name"] as? String, "shape-check")
+        XCTAssertEqual(json?["id"]?.intValue, 99)
+        XCTAssertEqual(json?["name"]?.stringValue, "shape-check")
 
         // Envelope keys MUST NOT be present.
         XCTAssertNil(json?["body"], ".raw file must NOT contain envelope 'body' key")
