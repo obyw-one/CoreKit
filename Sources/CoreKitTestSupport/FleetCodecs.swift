@@ -18,3 +18,14 @@ public extension Container {
         return container
     }
 }
+
+/// `DI.reset()` for a test, without wiping what a suite running beside it already holds.
+///
+/// `DI.reset()` cleans up the CURRENT default container, which a parallel suite's cache may have
+/// captured; this swaps in a private container first, so the cleanup lands on that one, then leaves
+/// a fresh default that already holds the fleet codecs.
+public func resetDIKeepingFleetCodecs() {
+    Container.default = Container(name: "isolated-reset")
+    DI.reset()
+    registerFleetCodecs()
+}
