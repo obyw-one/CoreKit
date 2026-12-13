@@ -54,6 +54,7 @@ public struct ResolvedJSONCoding: JSONCoding {
         do {
             return try container.resolve((any JSONCoding).self, name: name)
         } catch ContainerError.notRegistered {
+            AppLog.app.error("ResolvedJSONCoding: no codec \(name ?? "(unnamed)") in container '\(container.name)' (default is '\(Container.default.name)')")
             throw JSONCodingError.notRegistered(name: name)
         }
     }
