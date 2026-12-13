@@ -171,6 +171,7 @@ type_patterns = [
   "JSONCodingTests",
   "CoreKitJSONCodecAssemblyTests",
   "JSONValueLiteralsTests",
+  "CacheFlavourJSONCodingTests",
 ]
 test_file_patterns = ["**/CoreKitTests/JSON/**.swift"]
 # MEASURED by the runner at the rebased head, not inherited and not inferred:
@@ -185,7 +186,7 @@ test_file_patterns = ["**/CoreKitTests/JSON/**.swift"]
 # #46 +17 -> 31, #47 +8 -> 22, union 14+17+8 = 39. Both floors were EXACT;
 # only a first static count here was wrong, by 6, from a brace walk that ran
 # past a suite's end into its file-mates.
-expected_test_min = 50
+expected_test_min = 64
 timeout_seconds = 300
 description = "JSON helpers, JSONValue(untyped:), JSONValue: Codable and the fleet codec (JSONCoding: flavours byte-pinned, DI assembly, resolved() default). Run: kagami test --scope CoreKitJSON"
 [[scopes]]
@@ -304,3 +305,16 @@ test_file_patterns = ["**/CoreKitTests/Reachability/**.swift"]
 expected_test_min = 8
 timeout_seconds = 300
 description = "ReachabilityProviding: fanout replay/multicast/finish, getifaddrs classification, T-L-08. Run: kagami test --scope CoreKitReachability"
+
+[[scopes]]
+# Gate of the Swift 6.2 language-mode change. It owns only Tests/CoreKitTests/LanguageMode/, because the
+# CoreKitGate ratchet requires every test file to belong to exactly one scope.
+name = "CoreKit"
+test_target_name = "CoreKitTests"
+package_path = "."
+type_patterns = ["ApproachableConcurrencyTests", "PackageManifestRatchetTests"]
+test_file_patterns = ["**/CoreKitTests/LanguageMode/**.swift"]
+# The runner counts test functions, not parameterised cases: 4 + 6 = 10.
+expected_test_min = 10
+timeout_seconds = 300
+description = "Swift 6.2 language mode: SE-0461 caller isolation vs @concurrent, and the manifest ratchet. Run: kagami test --scope CoreKit --strict"

@@ -117,6 +117,10 @@ private func makeSUT(
 @Suite("AppConfigService — fetch once, cache, run on the cache or on nothing (BR-RP-13)")
 struct AppConfigServiceTests {
 
+    init() {
+        registerFleetCodecs()
+    }
+
     @Test("before any bootstrap there is no configuration: nothing is invented")
     func startsEmpty() async {
         let sut = makeSUT(endpoint: .success(config()))

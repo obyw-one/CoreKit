@@ -62,7 +62,9 @@ public struct RepositoryConfigEndpoint: ConfigEndpoint {
         self.repository = repository
     }
 
-    public func fetchConfig(_ query: AppConfigQuery) async throws -> AppConfig {
+    /// Reads the config entry from the injected repository. `@concurrent` is declared here because
+    /// the repository is an existential and its own isolation cannot be relied on.
+    @concurrent public func fetchConfig(_ query: AppConfigQuery) async throws -> AppConfig {
         do {
             return try await repository.get(query.storageKey)
         } catch let error as CacheRepositoryError {

@@ -1,6 +1,24 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 
 import PackageDescription
+
+/// Swift 6.2's approachable concurrency, on every target of this package.
+///
+/// - `NonisolatedNonsendingByDefault` (SE-0461): a plain `nonisolated async` function runs on the
+///   caller's actor instead of hopping to the global pool, so work that must leave the caller's
+///   actor (network, decoding, file, CPU) is marked `@concurrent`.
+/// - `InferIsolatedConformances` (SE-0470): a conformance declared by an isolated type is inferred
+///   isolated to that actor, which removes the need for a `nonisolated` witness or an
+///   `@unchecked Sendable` escape.
+///
+/// The Swift 6 language mode is declared even though a 6.x tools version implies it. This does not
+/// touch `platforms:`: a tools version is a compiler requirement, the deployment floors are an OS
+/// reachability decision.
+let approachableConcurrency: [SwiftSetting] = [
+    .swiftLanguageMode(.v6),
+    .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+    .enableUpcomingFeature("InferIsolatedConformances"),
+]
 
 let package = Package(
     name: "CoreKit",
@@ -81,19 +99,23 @@ let package = Package(
                 // log pipeline across macOS and Linux can now register it on
                 // both.
                 .product(name: "Logging", package: "swift-log"),
-            ]
+            ],
+            swiftSettings: approachableConcurrency
         ),
         .target(
             name: "CoreKitUI",
-            dependencies: ["CoreKit"]
+            dependencies: ["CoreKit"],
+            swiftSettings: approachableConcurrency
         ),
         .target(
             name: "CoreKitSecurity",
-            dependencies: ["CoreKit"]
+            dependencies: ["CoreKit"],
+            swiftSettings: approachableConcurrency
         ),
         .target(
             name: "CoreKitTestSupport",
-            dependencies: ["CoreKit"]
+            dependencies: ["CoreKit"],
+            swiftSettings: approachableConcurrency
         ),
         .testTarget(
             name: "CoreKitTests",
@@ -102,15 +124,18 @@ let package = Package(
             exclude: ["Paths/Fixtures"],
             // Wire fixtures are declared resources: a moved or renamed file is a build error, and
             // `FixtureFile` reads them through `Bundle.module`, not a path into the checkout.
-            resources: [.process("Fixtures")]
+            resources: [.process("Fixtures")],
+            swiftSettings: approachableConcurrency
         ),
         .testTarget(
             name: "CoreKitSecurityTests",
-            dependencies: ["CoreKitSecurity", "CoreKit", "CoreKitTestSupport"]
+            dependencies: ["CoreKitSecurity", "CoreKit", "CoreKitTestSupport"],
+            swiftSettings: approachableConcurrency
         ),
         .testTarget(
             name: "CoreKitUITests",
-            dependencies: ["CoreKitUI", "CoreKit"]
+            dependencies: ["CoreKitUI", "CoreKit"],
+            swiftSettings: approachableConcurrency
         ),
     ]
 )

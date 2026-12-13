@@ -14,6 +14,7 @@ final class CacheRepositoryTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
+        registerFleetCodecs()
         scratch = TestScratch.forPackage().scratchRoot(scope: "cache-tests")
             .appending(path: "CacheRepoTests-default-\(UUID().uuidString)", directoryHint: .isDirectory)
         cache = CacheRepository<TestModel>("CacheRepoTests", invalidateTime: .inTime(ttl: 3600), baseDirectory: scratch!)
@@ -209,12 +210,12 @@ final class CacheRepositoryTests: XCTestCase {
 
         let fileURL = dir.appending(path: "RawShape-\(id).cache", directoryHint: .notDirectory)
         let raw = try Data(contentsOf: fileURL)
-        let json = try JSONSerialization.jsonObject(with: raw) as? [String: Any]
+        let json = try JSONCodec(flavour: .numericDates).decode(JSONValue.self, from: raw).objectValue
         XCTAssertNotNil(json, "raw cache file must parse as a JSON object")
 
         // The direct-shape assertions.
-        XCTAssertEqual(json?["id"] as? Int, 99)
-        XCTAssertEqual(json?["name"] as? String, "shape-check")
+        XCTAssertEqual(json?["id"]?.intValue, 99)
+        XCTAssertEqual(json?["name"]?.stringValue, "shape-check")
 
         // Envelope keys MUST NOT be present.
         XCTAssertNil(json?["body"], ".raw file must NOT contain envelope 'body' key")
@@ -241,7 +242,7 @@ final class CacheRepositoryTests: XCTestCase {
 
         let fileURL = dir.appending(path: "ContainerShape-\(id).cache", directoryHint: .notDirectory)
         let raw = try Data(contentsOf: fileURL)
-        let json = try JSONSerialization.jsonObject(with: raw) as? [String: Any]
+        let json = try JSONCodec(flavour: .numericDates).decode(JSONValue.self, from: raw).objectValue
         XCTAssertNotNil(json)
         XCTAssertNotNil(json?["body"], ".container file MUST contain 'body' envelope key")
         XCTAssertNotNil(json?["timestamp"], ".container file MUST contain 'timestamp' envelope key")

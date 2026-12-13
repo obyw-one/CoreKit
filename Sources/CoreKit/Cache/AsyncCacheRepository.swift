@@ -54,7 +54,7 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
     public var name: String { engine.name }
     public var envelope: EnvelopeMode { engine.envelope }
     public var naming: FileNaming { engine.naming }
-    public var codec: CacheCodec { engine.codec }
+    public var codec: any JSONCoding { engine.codec }
 
     /// - Parameters:
     ///   - name: the cache's name — the stem of every legacy entry name.
@@ -68,7 +68,7 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
         invalidateTime: InvalidateTime = .inTime(ttl: 7 * 24 * 60 * 60),
         envelope: EnvelopeMode = .container,
         naming: FileNaming = .legacy,
-        codec: CacheCodec = .default,
+        codec: any JSONCoding = .cache,
         backing: some CacheBacking
     ) {
         engine = CacheEntryEngine(
@@ -78,14 +78,16 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
 
     // MARK: - RepositoryProtocol
 
-    public func get(_ id: String) async throws -> T {
+    /// Reads the entry from the backing and decodes it. Every entry point of this type is
+    /// `@concurrent`, so the backing access and the JSON decoding never run on the caller's actor.
+    @concurrent public func get(_ id: String) async throws -> T {
         try await load(id, hasNetwork: true)
     }
 
     /// Like ``get(_:)``, consulting network reachability: when offline an
     /// expired entry is still served, so a remote cache keeps working
     /// without a connection.
-    public func get(_ id: String, checkNetworkReachability: Bool) async throws -> T {
+    @concurrent public func get(_ id: String, checkNetworkReachability: Bool) async throws -> T {
         let hasNetwork: Bool
         if checkNetworkReachability {
             let interfaceType = await NetworkReachabilityStore.shared.interfaceType
@@ -96,7 +98,7 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
         return try await load(id, hasNetwork: hasNetwork)
     }
 
-    public func list() async throws -> [T] {
+    @concurrent public func list() async throws -> [T] {
         let names: [String]
         do {
             names = try await backing.entries()
@@ -108,7 +110,9 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
         for entry in names where engine.isListable(entry) {
             do {
                 guard let blob = try await backing.fetch(entry) else { continue }
-                if let model = engine.listedModel(from: blob, entry: entry) { out.append(model) }
+                if let model = try engine.listedModel(from: blob, entry: entry) { out.append(model) }
+            } catch let error as JSONCodingError {
+                throw error
             } catch {
                 // One unreadable entry does not fail the enumeration; it is skipped and said so.
                 AppLog.cache.error("AsyncCacheRepository.list skipped unreadable entry \(entry): \(error)")
@@ -117,11 +121,13 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
         return out
     }
 
-    public func save(_ id: String, data: T) async throws {
+    @concurrent public func save(_ id: String, data: T) async throws {
         let entry = engine.entry(for: id)
         let bytes: Data
         do {
             bytes = try engine.encode(data)
+        } catch let error as JSONCodingError {
+            throw error
         } catch {
             AppLog.cache.error("Cache save error: \(error)")
             throw CacheRepositoryError.encodedError
@@ -134,7 +140,7 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
         }
     }
 
-    public func delete(_ id: String) async throws {
+    @concurrent public func delete(_ id: String) async throws {
         let entry = engine.entry(for: id)
         let removed: Bool
         do {
@@ -148,7 +154,7 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
 
     /// Whether an entry is held for `id`. A backing that cannot be reached
     /// throws: absent and unreachable are different answers.
-    public func exists(_ id: String) async throws -> Bool {
+    @concurrent public func exists(_ id: String) async throws -> Bool {
         let entry = engine.entry(for: id)
         do {
             return try await backing.has(entry)
@@ -159,7 +165,7 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
 
     // MARK: - Private
 
-    private func load(_ id: String, hasNetwork: Bool) async throws -> T {
+    @concurrent private func load(_ id: String, hasNetwork: Bool) async throws -> T {
         let entry = engine.entry(for: id)
         let blob: CacheBlob?
         do {

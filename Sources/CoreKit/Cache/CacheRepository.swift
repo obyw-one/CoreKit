@@ -115,57 +115,6 @@ public enum FileNaming: Sendable {
     case custom(@Sendable (_ name: String, _ id: String) -> String)
 }
 
-// MARK: - CacheCodec
-
-/// JSON codec configuration for the `.raw` envelope.
-///
-/// `.container` deliberately ignores this — its on-disk shape is the
-/// historical envelope and changing its byte format would invalidate every
-/// existing cache. `.raw` files are the ones with human contracts
-/// (`cat`/`jq`/diff), so date representation and formatting are theirs to
-/// choose. `.rawString` bypasses JSON entirely.
-public struct CacheCodec: Sendable, Equatable {
-    public enum DateStrategy: Sendable, Equatable {
-        /// Foundation default (numeric `timeIntervalSinceReferenceDate`).
-        case deferredToDate
-        /// ISO-8601 strings — the human-readable/`jq`-friendly form.
-        case iso8601
-    }
-
-    public var dates: DateStrategy
-    public var prettyPrinted: Bool
-    public var sortedKeys: Bool
-
-    public init(dates: DateStrategy = .deferredToDate, prettyPrinted: Bool = false, sortedKeys: Bool = false) {
-        self.dates = dates
-        self.prettyPrinted = prettyPrinted
-        self.sortedKeys = sortedKeys
-    }
-
-    /// Historical `.raw` behavior — bare coders. The default.
-    public static let `default` = CacheCodec()
-
-    /// ISO-8601 dates + pretty-printed + sorted keys — the `cat`/`jq`-able
-    /// shape typed file stores want (shikki `.shikki-unit.json` contract).
-    public static let humanReadable = CacheCodec(dates: .iso8601, prettyPrinted: true, sortedKeys: true)
-
-    nonisolated func makeEncoder() -> JSONEncoder {
-        let encoder = JSONEncoder()
-        if case .iso8601 = dates { encoder.dateEncodingStrategy = .iso8601 }
-        var formatting: JSONEncoder.OutputFormatting = []
-        if prettyPrinted { formatting.insert(.prettyPrinted) }
-        if sortedKeys { formatting.insert(.sortedKeys) }
-        encoder.outputFormatting = formatting
-        return encoder
-    }
-
-    nonisolated func makeDecoder() -> JSONDecoder {
-        let decoder = JSONDecoder()
-        if case .iso8601 = dates { decoder.dateDecodingStrategy = .iso8601 }
-        return decoder
-    }
-}
-
 // MARK: - CacheRepository
 
 /// The synchronous cache: a model per entry, over a ``SynchronousCacheBacking``.
@@ -199,8 +148,8 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
     /// Filename derivation (see `FileNaming`). `.legacy` by default.
     public var naming: FileNaming { engine.naming }
 
-    /// JSON codec configuration — honored by `.raw` only (see `CacheCodec`).
-    public var codec: CacheCodec { engine.codec }
+    /// JSON codec configuration — honored by `.raw` only (see ``JSONCodec/Flavour``).
+    public var codec: any JSONCoding { engine.codec }
 
     /// Write-path profile controlling crash-atomicity and cross-process
     /// exclusion. Default is `.atomic` — EXACTLY today's behavior. A backing
@@ -229,7 +178,7 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
     ///     stores whose filename is a contract (see `FileNaming`).
     ///   - codec: JSON codec configuration for `.raw` files (dates /
     ///     pretty-print / sorted keys). `.container` ignores it by design —
-    ///     its byte shape is the historical envelope. See `CacheCodec`.
+    ///     its byte shape is the historical envelope. See ``JSONCodec/Flavour``.
     ///   - ioProfile: write-path profile. `.atomic` (default) is EXACTLY
     ///     the previous behavior — no change for existing callers.
     ///     Use `.durable` when multiple processes may write the same file.
@@ -240,7 +189,7 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
         baseDirectory: URL,
         envelope: EnvelopeMode = .container,
         naming: FileNaming = .legacy,
-        codec: CacheCodec = .default,
+        codec: any JSONCoding = .cache,
         ioProfile: FileIOProfile = .atomic
     ) {
         self.init(
@@ -260,7 +209,7 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
         in paths: any PathResolving,
         envelope: EnvelopeMode = .container,
         naming: FileNaming = .legacy,
-        codec: CacheCodec = .default,
+        codec: any JSONCoding = .cache,
         ioProfile: FileIOProfile = .atomic
     ) {
         let location: Result<any SynchronousCacheBacking, CacheLocationError>
@@ -293,7 +242,7 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
         baseDirectory: URL? = nil,
         envelope: EnvelopeMode = .container,
         naming: FileNaming = .legacy,
-        codec: CacheCodec = .default,
+        codec: any JSONCoding = .cache,
         ioProfile: FileIOProfile = .atomic
     ) {
         if let baseDirectory {
@@ -319,7 +268,7 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
         invalidateTime: InvalidateTime = .inTime(ttl: 7 * 24 * 60 * 60),
         envelope: EnvelopeMode = .container,
         naming: FileNaming = .legacy,
-        codec: CacheCodec = .default,
+        codec: any JSONCoding = .cache,
         backing: some SynchronousCacheBacking
     ) {
         self.init(
@@ -332,7 +281,7 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
         invalidateTime: InvalidateTime,
         envelope: EnvelopeMode,
         naming: FileNaming,
-        codec: CacheCodec,
+        codec: any JSONCoding = .cache,
         requestedProfile: FileIOProfile,
         location: Result<any SynchronousCacheBacking, CacheLocationError>
     ) {
@@ -371,7 +320,9 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
         for entry in names where engine.isListable(entry) {
             do {
                 guard let blob = try backing.read(entry) else { continue }
-                if let model = engine.listedModel(from: blob, entry: entry) { out.append(model) }
+                if let model = try engine.listedModel(from: blob, entry: entry) { out.append(model) }
+            } catch let error as JSONCodingError {
+                throw error
             } catch {
                 AppLog.cache.debug("CacheRepository.list skipped unreadable entry \(entry): \(error)")
             }
@@ -386,7 +337,10 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
 
     /// Async version that checks network reachability.
     /// When offline, expired cache is still considered valid for offline support.
-    nonisolated public func get(_ id: String, checkNetworkReachability: Bool) async throws -> ModelType {
+    ///
+    /// `@concurrent`: the entry is read off disk and decoded synchronously, which must not happen on
+    /// the caller's actor.
+    @concurrent nonisolated public func get(_ id: String, checkNetworkReachability: Bool) async throws -> ModelType {
         let hasNetwork: Bool
         if checkNetworkReachability {
             let interfaceType = await NetworkReachabilityStore.shared.interfaceType
@@ -402,6 +356,8 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
         let entry = engine.entry(for: id)
         do {
             try backing.write(try engine.encode(data), as: entry)
+        } catch let error as JSONCodingError {
+            throw error
         } catch {
             AppLog.cache.error("Cache save error: \(error)")
             throw CacheRepositoryError.encodedError
