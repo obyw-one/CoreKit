@@ -16,6 +16,10 @@ public enum JSONCodingError: Error, Equatable, CustomStringConvertible {
 
 // MARK: - ResolvedJSONCoding
 
+/// Why this exists beside the container: a default argument cannot call `Container.resolve`, which
+/// throws, and `@Resolve` answers a miss with `fatalError`. This value defers the same `Container.resolve`
+/// to first use and turns a miss into a typed error. It resolves nothing itself and registers nothing.
+///
 /// A ``JSONCoding`` that is the codec the DI container has registered, looked up each time it is
 /// used, in the container that was the default when the value was made. It is the default argument of every initialiser that takes a codec: the caller passes
 /// nothing unless it overrides, and a missing registration throws ``JSONCodingError/notRegistered(name:)``

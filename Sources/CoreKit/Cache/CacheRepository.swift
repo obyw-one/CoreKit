@@ -281,7 +281,7 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
         invalidateTime: InvalidateTime,
         envelope: EnvelopeMode,
         naming: FileNaming,
-        codec: any JSONCoding,
+        codec: any JSONCoding = .cache,
         requestedProfile: FileIOProfile,
         location: Result<any SynchronousCacheBacking, CacheLocationError>
     ) {

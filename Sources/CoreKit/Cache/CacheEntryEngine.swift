@@ -20,7 +20,7 @@ struct CacheContainerModel<ModelType: Codable & Sendable>: Codable, Sendable {
     var invalideTime: InvalidateTime
     var readCount: Int
 
-    nonisolated init(data: ModelType, codec: any JSONCoding, invalideTime: InvalidateTime, readCount: Int = 0, timestamp: TimeInterval = Date().timeIntervalSince1970) throws {
+    nonisolated init(data: ModelType, codec: any JSONCoding = .cache, invalideTime: InvalidateTime, readCount: Int = 0, timestamp: TimeInterval = Date().timeIntervalSince1970) throws {
         do {
             let serializedData = try codec.encode(data)
             let serializedStr = String(data: serializedData, encoding: .utf8)
@@ -43,7 +43,7 @@ struct CacheContainerModel<ModelType: Codable & Sendable>: Codable, Sendable {
         }
     }
 
-    nonisolated func decoded(using codec: any JSONCoding) throws -> ModelType {
+    nonisolated func decoded(using codec: any JSONCoding = .cache) throws -> ModelType {
         guard let data = body.data(using: .utf8) else {
             throw CacheRepositoryError.decodedError
         }
@@ -99,6 +99,17 @@ struct CacheEntryEngine<Model: Codable & Sendable>: Sendable {
     let envelope: EnvelopeMode
     let naming: FileNaming
     let codec: any JSONCoding
+
+    init(
+        name: String, invalidateTime: InvalidateTime, envelope: EnvelopeMode, naming: FileNaming,
+        codec: any JSONCoding = .cache
+    ) {
+        self.name = name
+        self.invalidateTime = invalidateTime
+        self.envelope = envelope
+        self.naming = naming
+        self.codec = codec
+    }
 
     // MARK: Naming
 
