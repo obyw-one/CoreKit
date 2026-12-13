@@ -62,9 +62,8 @@ public struct RepositoryConfigEndpoint: ConfigEndpoint {
         self.repository = repository
     }
 
-    // BR-62-03: the injected repository reads the config entry from its backing
-    // (disk, object store or network) and decodes it. The mark is on this seam
-    // rather than trusted from the repository, which is an existential.
+    /// Reads the config entry from the injected repository. `@concurrent` is declared here because
+    /// the repository is an existential and its own isolation cannot be relied on.
     @concurrent public func fetchConfig(_ query: AppConfigQuery) async throws -> AppConfig {
         do {
             return try await repository.get(query.storageKey)

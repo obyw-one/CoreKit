@@ -78,10 +78,8 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
 
     // MARK: - RepositoryProtocol
 
-    // BR-62-03: every entry point here reaches a backing (file, object store or
-    // network) and runs the JSON codec on the result. `@concurrent` keeps that
-    // off the caller's actor, which under SE-0461 is where it would otherwise
-    // run — a `@MainActor` caller is the normal case for this type.
+    /// Reads the entry from the backing and decodes it. Every entry point of this type is
+    /// `@concurrent`, so the backing access and the JSON decoding never run on the caller's actor.
     @concurrent public func get(_ id: String) async throws -> T {
         try await load(id, hasNetwork: true)
     }

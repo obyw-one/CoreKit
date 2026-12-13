@@ -1,43 +1,22 @@
-//
-//  ApproachableConcurrencyTests.swift
-//
-//  Spec 4179a346 W1 (T-62-02): the two halves of SE-0461, pinned as BEHAVIOUR.
-//
-//  Everything else in this wave is a compiler setting, and a compiler setting is
-//  the kind of change a merge, a rebase or a well-meaning "tidy Package.swift"
-//  can revert without one test going red. These tests fail if
-//  `NonisolatedNonsendingByDefault` is switched off, because a plain
-//  `nonisolated async` function then hops to the global pool again and
-//  `callerIsolated()` stops reporting the actor that called it.
-//
-//  The measurement is `#isolation`, which IS the executing function's isolation,
-//  not a proxy for it. A thread check was the first instinct and the compiler
-//  refused it outright — `Thread.isMainThread` is "unavailable from asynchronous
-//  contexts" — which is the better outcome: `#isolation` is also portable, and
-//  this target runs on Linux.
-//
-
 import CoreKit
 import Foundation
 import Testing
 
 // MARK: - Probes
 
-/// A PLAIN `nonisolated async` function. Under `NonisolatedNonsendingByDefault`
-/// it adopts the caller's isolation, so `#isolation` is the CALLER'S actor.
+/// A plain `nonisolated async` function. Under `NonisolatedNonsendingByDefault` it adopts the
+/// caller's isolation, so `#isolation` is the caller's actor.
 private func callerIsolated() async -> (any Actor)? {
     #isolation
 }
 
-/// The same body with the BR-62-03 mark. `@concurrent` sends it to the global
-/// concurrent executor whatever the caller was isolated to — which is why it is
-/// the mark CoreKit's file, network and decoding paths now carry.
+/// The same body marked `@concurrent`, which runs it on the global executor whatever the caller
+/// was isolated to.
 @concurrent private func offTheCaller() async -> (any Actor)? {
     #isolation
 }
 
-/// A non-main actor, so the rule is shown to be about THE CALLER and not about
-/// the main actor in particular.
+/// A non-main actor, so the rule is shown to follow the caller and not the main actor.
 private actor Bystander {
     func ask() async -> (any Actor)? {
         await callerIsolated()
@@ -50,7 +29,7 @@ private actor Bystander {
 
 // MARK: - ApproachableConcurrencyTests
 
-@Suite("T-62-02 — SE-0461: a nonisolated async function runs on its caller, a @concurrent one does not")
+@Suite("SE-0461: a nonisolated async function runs on its caller, a @concurrent one does not")
 struct ApproachableConcurrencyTests {
 
     @Test("a plain nonisolated async function called from the main actor STAYS on the main actor")

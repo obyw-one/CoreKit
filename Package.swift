@@ -2,27 +2,18 @@
 
 import PackageDescription
 
-/// Swift 6.2's approachable concurrency, on every target of this package (spec
-/// 4179a346 BR-62-01/BR-62-02).
+/// Swift 6.2's approachable concurrency, on every target of this package.
 ///
-/// - `NonisolatedNonsendingByDefault` (SE-0461): a plain `nonisolated async`
-///   function now runs ON THE CALLER'S actor instead of hopping to the global
-///   pool. That is the whole point — a caller no longer pays a hop it did not
-///   ask for — but it is also why BR-62-03 exists: anything that genuinely must
-///   leave the caller's actor (network, decoding, file, CPU) has to SAY SO with
-///   `@concurrent`, or it would run on the MainActor of whoever awaited it.
-/// - `InferIsolatedConformances` (SE-0470): a conformance declared by an
-///   isolated type is inferred isolated to that actor, instead of forcing
-///   either a `nonisolated` witness or an `@unchecked Sendable` escape — the
-///   shape the CoreKitSendable ratchet exists to keep at one.
+/// - `NonisolatedNonsendingByDefault` (SE-0461): a plain `nonisolated async` function runs on the
+///   caller's actor instead of hopping to the global pool, so work that must leave the caller's
+///   actor (network, decoding, file, CPU) is marked `@concurrent`.
+/// - `InferIsolatedConformances` (SE-0470): a conformance declared by an isolated type is inferred
+///   isolated to that actor, which removes the need for a `nonisolated` witness or an
+///   `@unchecked Sendable` escape.
 ///
-/// Swift 6 language mode is implicit from a 6.x tools version; it is declared
-/// anyway so the mode is readable in the manifest rather than inferred from it.
-///
-/// This does NOT touch `platforms:` above. A tools version is a COMPILER
-/// requirement; the deployment floors are an OS reachability decision, and the
-/// tvOS(.v18) comment above is the record of what one costs. T-62-04 asserts
-/// the two never move together.
+/// The Swift 6 language mode is declared even though a 6.x tools version implies it. This does not
+/// touch `platforms:`: a tools version is a compiler requirement, the deployment floors are an OS
+/// reachability decision.
 let approachableConcurrency: [SwiftSetting] = [
     .swiftLanguageMode(.v6),
     .enableUpcomingFeature("NonisolatedNonsendingByDefault"),

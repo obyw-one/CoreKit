@@ -1,19 +1,3 @@
-//
-//  PackageManifestRatchetTests.swift
-//
-//  Spec 4179a346 W1 (T-62-01 locally, T-62-04): the manifest says 6.2, every
-//  target opts into approachable concurrency, and NO DEPLOYMENT FLOOR MOVED.
-//
-//  T-62-04 is the half that is easy to get wrong in the direction nobody
-//  notices. A tools-version bump is a COMPILER requirement; a platform floor is
-//  an OS reachability decision, and raising one to make a build pass silently
-//  drops devices. The manifest's own `tvOS(.v18)` comment is the record of what
-//  deciding one costs — BrainyTube could not fix that floor from the app side,
-//  because SwiftPM builds a dependency at the DEPENDENCY's floor. So this suite
-//  pins the four floors as literals: a diff that moves one has to come here and
-//  say so.
-//
-
 import CoreKit
 import CoreKitTestSupport
 import Foundation
@@ -21,21 +5,22 @@ import Testing
 
 // MARK: - PackageManifestRatchetTests
 
-@Suite("T-62-04 — the manifest: tools-version 6.2 and approachable concurrency, with every deployment floor unmoved")
+/// Pins the manifest: tools version 6.2, approachable concurrency on every target, and no deployment
+/// floor moved. A tools-version bump is a compiler requirement; a platform floor is an OS
+/// reachability decision, so a diff that moves one has to change the literals here.
+@Suite("The manifest: tools-version 6.2 and approachable concurrency, with every deployment floor unmoved")
 struct PackageManifestRatchetTests {
 
-    /// The real `Package.swift` of the package this test file belongs to, found
-    /// by the marker walk rather than by counting `#filePath` parents — a moved
-    /// test must not break the locator silently (``TestPackagePaths``).
+    /// The real `Package.swift` of the package this test file belongs to, found by the marker walk
+    /// rather than by counting `#filePath` parents (``TestPackagePaths``).
     private static func manifest() throws -> String {
         let url = TestPackagePaths.packageRoot()
             .appending(path: "Package.swift", directoryHint: .notDirectory)
         return try String(contentsOf: url, encoding: .utf8)
     }
 
-    /// Every target declared in the manifest, by name. Read from the manifest
-    /// text so a target ADDED without the settings is caught; a hand-written
-    /// list here would go stale and stay green.
+    /// Every target declared in the manifest, by name, read from the manifest text so a target added
+    /// without the settings is caught.
     private static func declaredTargets(in manifest: String) -> [String] {
         let pattern = #"(?m)^\s*\.(?:target|testTarget)\(\s*$\s*name:\s*"(\w+)""#
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
@@ -44,7 +29,7 @@ struct PackageManifestRatchetTests {
         }
     }
 
-    // MARK: BR-62-01
+    // MARK: Tools version
 
     @Test("the tools version is 6.2, on the first line where SwiftPM reads it")
     func toolsVersionIs62() throws {
@@ -59,7 +44,7 @@ struct PackageManifestRatchetTests {
         #expect(try Self.manifest().contains(".swiftLanguageMode(.v6)"))
     }
 
-    // MARK: BR-62-02
+    // MARK: Upcoming features
 
     @Test("both approachable-concurrency features are enabled")
     func approachableConcurrencyIsOn() throws {
@@ -78,7 +63,7 @@ struct PackageManifestRatchetTests {
             "\(targets.count) targets but a different number of settings attachments: \(targets)")
     }
 
-    // MARK: BR-62-01's second half / T-62-04
+    // MARK: Deployment floors
 
     @Test(
         "no deployment floor moved with the tools version",

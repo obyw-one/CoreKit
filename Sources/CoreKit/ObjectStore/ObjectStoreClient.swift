@@ -156,11 +156,8 @@ public struct ObjectStoreCacheBacking: CacheBacking {
 
     // MARK: CacheBacking
 
-    // BR-62-03: this backing's bytes live behind an object-store client, which
-    // for the shipped S3 implementation is the network. The marks are HERE and
-    // not only on the client because the client is an existential: whichever
-    // `ObjectStoreClient` is injected, a caller of this backing does not adopt
-    // its work.
+    /// Every member of this backing is `@concurrent`: the bytes live behind an object-store client,
+    /// which is an existential, so whichever client is injected the work stays off the caller's actor.
     @concurrent public func fetch(_ entry: String) async throws -> CacheBlob? {
         let key = try address(of: entry).renderedKey()
         guard let object = try await client.get(key: key, in: bucket) else { return nil }

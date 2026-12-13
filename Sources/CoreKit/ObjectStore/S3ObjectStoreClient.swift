@@ -123,9 +123,8 @@ public struct S3ObjectStoreClient: ObjectStoreClient {
 
     // MARK: ObjectStoreClient
 
-    // BR-62-03: each of these is one signed HTTPS round trip (and, for `keys`,
-    // an XML parse per page). Network is the textbook case for `@concurrent` —
-    // it must not be adopted by a `@MainActor` caller's executor.
+    /// Every member is one signed HTTPS round trip (`keys` also parses XML per page), so each is
+    /// `@concurrent` and never runs on a `@MainActor` caller's executor.
     @concurrent public func put(_ data: Data, key: String, in bucket: BucketName) async throws {
         let response = try await send("PUT", bucket: bucket, key: key, body: data)
         try require(response, in: "put", accepting: [200])
