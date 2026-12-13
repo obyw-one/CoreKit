@@ -398,6 +398,11 @@ open class Container: Resolver, @unchecked Sendable {
         try? resolve(type)
     }
 
+    /// Like ``resolveOptional(_:)`` for a named registration.
+    public func resolveOptional<T>(_ type: T.Type = T.self, name: String) -> T? {
+        try? resolve(type, name: name)
+    }
+
     // MARK: - Instance Management
 
     /// Register an existing instance (singleton, always cached)

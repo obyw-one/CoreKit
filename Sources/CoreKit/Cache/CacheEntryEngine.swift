@@ -22,7 +22,7 @@ struct CacheContainerModel<ModelType: Codable & Sendable>: Codable, Sendable {
 
     nonisolated init(data: ModelType, invalideTime: InvalidateTime, readCount: Int = 0, timestamp: TimeInterval = Date().timeIntervalSince1970) throws {
         do {
-            let serializedData = try JSONEncoder().encode(data)
+            let serializedData = try CacheCodec.default.encode(data)
             let serializedStr = String(data: serializedData, encoding: .utf8)
             guard let serialized = serializedStr, !serialized.isEmpty else {
                 throw CacheRepositoryError.encodedError
@@ -45,7 +45,7 @@ struct CacheContainerModel<ModelType: Codable & Sendable>: Codable, Sendable {
         guard let data = body.data(using: .utf8) else {
             throw CacheRepositoryError.decodedError
         }
-        return try JSONDecoder().decode(ModelType.self, from: data)
+        return try CacheCodec.default.decode(ModelType.self, from: data)
     }
 
     /// Explicit Codable implementation to prevent main actor isolation
@@ -96,7 +96,7 @@ struct CacheEntryEngine<Model: Codable & Sendable>: Sendable {
     let invalidateTime: InvalidateTime
     let envelope: EnvelopeMode
     let naming: FileNaming
-    let codec: CacheCodec
+    let codec: any JSONCoding
 
     // MARK: Naming
 
@@ -124,9 +124,9 @@ struct CacheEntryEngine<Model: Codable & Sendable>: Sendable {
         switch envelope {
         case .container:
             let container = try CacheContainerModel(data: model, invalideTime: invalidateTime)
-            return try JSONEncoder().encode(container)
+            return try CacheCodec.default.encode(container)
         case .raw:
-            return try codec.makeEncoder().encode(model)
+            return try codec.encode(model)
         case .rawString:
             guard let text = model as? String else {
                 AppLog.cache.error("Cache save error: .rawString requires ModelType == String, got \(Model.self)")
@@ -146,7 +146,7 @@ struct CacheEntryEngine<Model: Codable & Sendable>: Sendable {
         switch envelope {
         case .container:
             do {
-                var container = try JSONDecoder().decode(CacheContainerModel<Model>.self, from: blob.data)
+                var container = try CacheCodec.default.decode(CacheContainerModel<Model>.self, from: blob.data)
                 guard containerIsValid(&container, hasNetwork: hasNetwork) else { return .expired }
                 let model = try container.decoded()
                 AppLog.cache.debug("CacheRepository: get local data (.container)")
@@ -162,7 +162,7 @@ struct CacheEntryEngine<Model: Codable & Sendable>: Sendable {
             // .raw has no in-file timestamp — TTL is honored via the entry's modification date.
             if rawIsExpired(blob), hasNetwork { return .expired }
             do {
-                let model = try codec.makeDecoder().decode(Model.self, from: blob.data)
+                let model = try codec.decode(Model.self, from: blob.data)
                 AppLog.cache.debug("CacheRepository: get local data (.raw)")
                 return .value(model)
             } catch {
@@ -187,7 +187,7 @@ struct CacheEntryEngine<Model: Codable & Sendable>: Sendable {
     /// Listing never fails on a bad entry: it skips it and says why.
     func listedModel(from blob: CacheBlob, entry: String) -> Model? {
         do {
-            var container = try JSONDecoder().decode(CacheContainerModel<Model>.self, from: blob.data)
+            var container = try CacheCodec.default.decode(CacheContainerModel<Model>.self, from: blob.data)
             guard containerIsValid(&container, hasNetwork: true) else {
                 AppLog.cache.debug("CacheRepository.list skipped expired entry \(entry)")
                 return nil

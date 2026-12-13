@@ -54,7 +54,7 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
     public var name: String { engine.name }
     public var envelope: EnvelopeMode { engine.envelope }
     public var naming: FileNaming { engine.naming }
-    public var codec: CacheCodec { engine.codec }
+    public var codec: any JSONCoding { engine.codec }
 
     /// - Parameters:
     ///   - name: the cache's name — the stem of every legacy entry name.
@@ -68,7 +68,7 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
         invalidateTime: InvalidateTime = .inTime(ttl: 7 * 24 * 60 * 60),
         envelope: EnvelopeMode = .container,
         naming: FileNaming = .legacy,
-        codec: CacheCodec = .default,
+        codec: any JSONCoding = CacheCodec.resolved(),
         backing: some CacheBacking
     ) {
         engine = CacheEntryEngine(

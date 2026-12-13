@@ -149,7 +149,7 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
     public var naming: FileNaming { engine.naming }
 
     /// JSON codec configuration — honored by `.raw` only (see `CacheCodec`).
-    public var codec: CacheCodec { engine.codec }
+    public var codec: any JSONCoding { engine.codec }
 
     /// Write-path profile controlling crash-atomicity and cross-process
     /// exclusion. Default is `.atomic` — EXACTLY today's behavior. A backing
@@ -189,7 +189,7 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
         baseDirectory: URL,
         envelope: EnvelopeMode = .container,
         naming: FileNaming = .legacy,
-        codec: CacheCodec = .default,
+        codec: any JSONCoding = CacheCodec.resolved(),
         ioProfile: FileIOProfile = .atomic
     ) {
         self.init(
@@ -209,7 +209,7 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
         in paths: any PathResolving,
         envelope: EnvelopeMode = .container,
         naming: FileNaming = .legacy,
-        codec: CacheCodec = .default,
+        codec: any JSONCoding = CacheCodec.resolved(),
         ioProfile: FileIOProfile = .atomic
     ) {
         let location: Result<any SynchronousCacheBacking, CacheLocationError>
@@ -242,7 +242,7 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
         baseDirectory: URL? = nil,
         envelope: EnvelopeMode = .container,
         naming: FileNaming = .legacy,
-        codec: CacheCodec = .default,
+        codec: any JSONCoding = CacheCodec.resolved(),
         ioProfile: FileIOProfile = .atomic
     ) {
         if let baseDirectory {
@@ -268,7 +268,7 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
         invalidateTime: InvalidateTime = .inTime(ttl: 7 * 24 * 60 * 60),
         envelope: EnvelopeMode = .container,
         naming: FileNaming = .legacy,
-        codec: CacheCodec = .default,
+        codec: any JSONCoding = CacheCodec.resolved(),
         backing: some SynchronousCacheBacking
     ) {
         self.init(
@@ -281,7 +281,7 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
         invalidateTime: InvalidateTime,
         envelope: EnvelopeMode,
         naming: FileNaming,
-        codec: CacheCodec,
+        codec: any JSONCoding,
         requestedProfile: FileIOProfile,
         location: Result<any SynchronousCacheBacking, CacheLocationError>
     ) {
