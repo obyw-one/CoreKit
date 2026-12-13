@@ -96,7 +96,20 @@ struct CacheEntryEngine<Model: Codable & Sendable>: Sendable {
     let invalidateTime: InvalidateTime
     let envelope: EnvelopeMode
     let naming: FileNaming
-    let codec: any JSONCoding
+    let codec: Result<any JSONCoding, any Error>
+
+    /// `codec` nil means the cache's codec registered in the container, resolved now and required:
+    /// a missing registration is reported by the first `.raw` operation, never replaced by a default.
+    init(
+        name: String, invalidateTime: InvalidateTime, envelope: EnvelopeMode, naming: FileNaming,
+        codec: (any JSONCoding)?, container: Container = .default
+    ) {
+        self.name = name
+        self.invalidateTime = invalidateTime
+        self.envelope = envelope
+        self.naming = naming
+        self.codec = codec.map { .success($0) } ?? Result { try CacheCodec.resolve(in: container) }
+    }
 
     // MARK: Naming
 
@@ -126,7 +139,7 @@ struct CacheEntryEngine<Model: Codable & Sendable>: Sendable {
             let container = try CacheContainerModel(data: model, invalideTime: invalidateTime)
             return try CacheCodec.default.encode(container)
         case .raw:
-            return try codec.encode(model)
+            return try codec.get().encode(model)
         case .rawString:
             guard let text = model as? String else {
                 AppLog.cache.error("Cache save error: .rawString requires ModelType == String, got \(Model.self)")
@@ -161,8 +174,9 @@ struct CacheEntryEngine<Model: Codable & Sendable>: Sendable {
         case .raw:
             // .raw has no in-file timestamp — TTL is honored via the entry's modification date.
             if rawIsExpired(blob), hasNetwork { return .expired }
+            let rawCodec = try codec.get()
             do {
-                let model = try codec.decode(Model.self, from: blob.data)
+                let model = try rawCodec.decode(Model.self, from: blob.data)
                 AppLog.cache.debug("CacheRepository: get local data (.raw)")
                 return .value(model)
             } catch {

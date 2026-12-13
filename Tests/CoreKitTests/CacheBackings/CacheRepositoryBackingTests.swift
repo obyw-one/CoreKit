@@ -23,6 +23,10 @@ private let sample = ConformancePayload(id: 1, name: "sample")
 @Suite("CacheRepository and AsyncCacheRepository — swappable backing, one contract (BR-RP-11)")
 struct CacheRepositoryBackingTests {
 
+    init() {
+        CoreKitJSONCodecAssembly().assemble(container: .default, environment: .mock)
+    }
+
     // MARK: One consumer, any backing
 
     /// Code written once against the protocol — what a consumer that wants to
@@ -176,13 +180,13 @@ struct CacheRepositoryBackingTests {
     // MARK: Surface
 
     @Test("the legacy surface is unchanged: name, envelope, naming, codec and profile")
-    func legacySurface() {
+    func legacySurface() throws {
         let repository = CacheRepository<ConformancePayload>(
             "surface", invalidateTime: .never, baseDirectory: TestScratch.forPackage().scratchRoot(scope: "cache-tests"),
             envelope: .raw, naming: .bareId(ext: "json"), codec: .humanReadable, ioProfile: .plain)
         #expect(repository.name == "surface")
         #expect(repository.envelope == .raw)
-        #expect(repository.codec as? CacheCodec == .humanReadable)
+        #expect(try repository.codec as? CacheCodec == .humanReadable)
         #expect(repository.ioProfile == .plain)
         guard case .bareId(let ext) = repository.naming else {
             Issue.record("naming was not kept")

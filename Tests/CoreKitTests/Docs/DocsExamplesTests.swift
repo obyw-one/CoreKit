@@ -137,6 +137,7 @@ struct DocsExamplesTests {
         let scratch = TestScratch.forPackage()
         let directory = try scratch.makeScratchDir(scope: "docs-config")
         defer { scratch.sweep(directory) }
+        CoreKitJSONCodecAssembly().assemble(container: .default, environment: .production)
         let query = AppConfigQuery(appId: "demo", environment: "prod")
         let settings = CacheRepository<AppConfig>(
             "settings", invalidateTime: .never, baseDirectory: directory, envelope: .raw, naming: .bareId(ext: "json"))

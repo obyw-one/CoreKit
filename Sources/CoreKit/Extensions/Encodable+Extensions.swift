@@ -24,18 +24,16 @@ extension Data {
 }
 
 public extension Encodable {
-    /// Pretty-printed JSON. Throws the encoder's error instead of hiding it.
-    func prettyJSON() throws -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .prettyPrinted
-        return try encoder.encode(self).utf8Text()
+    /// Pretty-printed JSON, through the fleet codec's `pretty` flavour (ISO 8601 dates, sorted keys,
+    /// slashes unescaped). Throws the encoder's error instead of hiding it.
+    func prettyJSON(using codec: any JSONCoding = JSONCodec(flavour: .pretty)) throws -> String {
+        try codec.encode(self).utf8Text()
     }
 
-    /// Compact JSON without escaped slashes. Throws the encoder's error.
-    func compactJSON() throws -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .withoutEscapingSlashes
-        return try encoder.encode(self).utf8Text()
+    /// Compact JSON through the fleet codec's `canonical` flavour (ISO 8601 dates, sorted keys,
+    /// slashes unescaped). Throws the encoder's error.
+    func compactJSON(using codec: any JSONCoding = JSONCodec(flavour: .canonical)) throws -> String {
+        try codec.encode(self).utf8Text()
     }
 
     @available(*, deprecated, message: "Swallows the encoding error — use `try prettyJSON()`, or `try? prettyJSON()` at a log site. Removed in CoreKit 0.10.0.")
