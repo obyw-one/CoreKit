@@ -36,6 +36,8 @@ labels:
   platform: darwin/arm64
 
 steps:
+  # The toolchain is searched in the agent user's real home: the local backend gives every step a HOME under
+  # /var/folders, where nothing is installed, and the search would fail for a reason that is not the gate's.
   # A gate that cannot find its toolchain FAILS; it never skips. Xcode's own Swift
   # reports the SAME version string as swift.org's 6.4.2 but produces
   #   error: compiled module was created by a different version of the compiler ''
@@ -59,8 +61,11 @@ steps:
           exit 1
         fi
 
+        REAL_HOME=$$(dscl . -read /Users/$$(id -un) NFSHomeDirectory | awk '{print $$2}')
+        echo "home: $$REAL_HOME"
+
         TOOLCHAIN=""
-        for plist in "$$HOME"/Library/Developer/Toolchains/*.xctoolchain/Info.plist; do
+        for plist in "$$REAL_HOME"/Library/Developer/Toolchains/*.xctoolchain/Info.plist; do
           if [ ! -f "$$plist" ]; then continue; fi
           id=$$(plutil -extract CFBundleIdentifier raw "$$plist" 2>/dev/null || true)
           case "$$id" in
@@ -68,7 +73,8 @@ steps:
           esac
         done
         if [ -z "$$TOOLCHAIN" ]; then
-          echo "musl-cross: no swift.org toolchain in ~/Library/Developer/Toolchains." >&2
+          echo "musl-cross: no swift.org toolchain in $$REAL_HOME/Library/Developer/Toolchains." >&2
+          echo "  Install one from swift.org: its .pkg installs into that folder for the agent user." >&2
           echo "  Xcode's Swift cannot read the Static Linux SDK's Swift.swiftmodule." >&2
           exit 1
         fi

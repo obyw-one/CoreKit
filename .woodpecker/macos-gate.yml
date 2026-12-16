@@ -64,10 +64,13 @@ steps:
   # Every scope declared in .kagami/scopes.override.toml, in ONE invocation: a scope added in a later PR is
   # gated without anyone remembering to edit this file, so the gate cannot go stale. `--strict` makes a run that
   # executed nothing, or fewer tests than a scope's floor, exit 2, never green; any red scope exits 1.
+  #
+  # kagami runs with the agent user's real home. The local backend gives every step a HOME under /var/folders, which
+  # kagami's history guard (HistoryStoreHome) refuses as a sweep zone, and the guard has no override.
   kagami-gate:
     image: bash
     commands:
-      - kagami test --all --strict
+      - env HOME="$$(dscl . -read /Users/$$(id -un) NFSHomeDirectory | awk '{print $$2}')" kagami test --all --strict
 
   # The whole package (every library target, CoreKitUI included) for the iOS Simulator. Derived data and the package
   # checkouts live inside the workspace, so nothing is written to ~/Library/Developer. Simulator builds need no
