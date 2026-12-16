@@ -95,7 +95,8 @@ private func config(
 
 /// A repository the service remembers in — in memory, so no test touches a disk.
 private func makeCache() -> AsyncCacheRepository<AppConfig> {
-    AsyncCacheRepository<AppConfig>("app-config", invalidateTime: .never, backing: InMemoryCacheBacking())
+    AsyncCacheRepository<AppConfig>(
+        "app-config", invalidateTime: .never, codec: JSONCodec(flavour: .numericDates), backing: InMemoryCacheBacking())
 }
 
 private struct SUT {
@@ -116,10 +117,6 @@ private func makeSUT(
 
 @Suite("AppConfigService — fetch once, cache, run on the cache or on nothing (BR-RP-13)")
 struct AppConfigServiceTests {
-
-    init() {
-        registerFleetCodecs()
-    }
 
     @Test("before any bootstrap there is no configuration: nothing is invented")
     func startsEmpty() async {
