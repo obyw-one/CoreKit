@@ -66,14 +66,14 @@ struct JSONHelpersTests {
 
     @Test("Dictionary.decode() reads a date field as an ISO 8601 string, through the codec")
     func dictionaryDecodeUsesTheCodec() throws {
-        let object: [String: Any] = ["at": "2023-11-14T22:13:20Z"]
+        let object = ["at": "2023-11-14T22:13:20Z" as NSString]
         let decoded: Stamped = try object.decode()
         #expect(decoded == Stamped(at: stamp))
     }
 
     @Test("Dictionary.decode() no longer reads a numeric date: that was the bare decoder's reading")
     func dictionaryDecodeRefusesNumericDates() {
-        let object: [String: Any] = ["at": 721_692_800]
+        let object = ["at": NSNumber(value: 721_692_800)]
         #expect(throws: (any Error).self) {
             let _: Stamped = try object.decode()
         }

@@ -165,7 +165,7 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
 
     // MARK: - Private
 
-    @concurrent private func load(_ id: String, hasNetwork: Bool) async throws -> T {
+    @concurrent private func load(_ id: String, hasNetwork: Bool, mayRetry: Bool = true) async throws -> T {
         let entry = engine.entry(for: id)
         let blob: CacheBlob?
         do {
@@ -180,12 +180,15 @@ public struct AsyncCacheRepository<T: Codable & Sendable>: RepositoryProtocol {
         case .value(let model):
             return model
         case .expired:
+            let removed: Bool
             do {
-                // An entry that is already gone satisfies the invalidation.
-                _ = try await backing.delete(entry)
+                removed = try await backing.delete(entry, ifModifiedAt: blob.modified)
             } catch {
                 AppLog.cache.error("Cache invalidation error: \(error)")
                 throw CacheBackingFailure.failed(operation: "invalidate", entry: entry, underlying: error)
+            }
+            if !removed, mayRetry, (try? await backing.has(entry)) == true {
+                return try await load(id, hasNetwork: hasNetwork, mayRetry: false)
             }
             throw CacheRepositoryError.noCacheAvailable
         }

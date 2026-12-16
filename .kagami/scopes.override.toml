@@ -122,9 +122,9 @@ description = "Env keys and feature flags: typed env vocabulary, no-fallback rea
 name = "CoreKitCacheBackings"
 test_target_name = "CoreKitTests"
 package_path = "."
-type_patterns = ["CacheBackingConformanceTests", "AWSSignatureV4Tests", "S3ObjectStoreClientTests", "ObjectStoreCacheBackingTests", "LocalFolderCacheBackingTests", "CacheRepositoryBackingTests", "CacheDefaultLocationTests", "CacheDefaultLocationDITests"]
+type_patterns = ["CacheBackingConformanceTests", "AWSSignatureV4Tests", "S3ObjectStoreClientTests", "ObjectStoreCacheBackingTests", "LocalFolderCacheBackingTests", "CacheRepositoryBackingTests", "CacheDefaultLocationTests", "CacheDefaultLocationDITests", "CrossProcessFolderTests"]
 test_file_patterns = ["**/CoreKitTests/CacheBackings/**.swift"]
-expected_test_min = 68
+expected_test_min = 75
 timeout_seconds = 600
 description = "Cache backings: behaviour + contract suites over every backing, SigV4 known-answer, S3 client, node-id addressing. Run: kagami test --scope CoreKitCacheBackings"
 
@@ -318,3 +318,12 @@ test_file_patterns = ["**/CoreKitTests/LanguageMode/**.swift"]
 expected_test_min = 10
 timeout_seconds = 300
 description = "Swift 6.2 language mode: SE-0461 caller isolation vs @concurrent, and the manifest ratchet. Run: kagami test --scope CoreKit --strict"
+
+[[scopes]]
+name = "CoreKitDiagnostics"
+test_target_name = "CoreKitTests"
+type_patterns = ["DoctorFindingTests"]
+test_file_patterns = ["**/CoreKitTests/Diagnostics/**.swift"]
+expected_test_min = 4
+timeout_seconds = 300
+description = "DoctorFinding and DoctorSeverity: the one finding vocabulary. Run: kagami test --scope CoreKitDiagnostics"

@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.22.0 (2026-12-16): the finding vocabulary, and a folder shared across processes
+
+**Additive**: nothing public was removed or changed, which is why this is a minor. Two PRs (#66, #67), and the DI test
+fixes that were on develop since 0.21.0 (tests and one log line).
+
+### Added: `DoctorFinding` and `DoctorSeverity`
+
+One thing a health check found (`file`, `line`, `message`, `severity`) and how serious it is (`info`, `warn`, `crit`).
+They move down from shikki-plugin-api, where they were declared beside the `shi doctor` registrar, to the lowest layer,
+so a library below the plugin API (SwiftMCP's tools report their own health) and the plugin API itself speak ONE
+finding vocabulary instead of two. The names, cases and wire keys are the ones plugin-api has always had; plugin-api
+re-exports these under its own names for one release.
+
+### Added: `LocalFolderCacheBacking(sharing: .crossProcess)`
+
+A write and a removal each take one lock on the folder (`flock` on a `.lock` file inside it, released when the process
+dies), so several processes can use one cache folder. The default, `.process`, takes no lock.
+
+### Added: `delete(_:ifModifiedAt:)`, a removal that checks what it removes
+
+An expiry sweep judges an entry from what it read and removes it afterwards; another process may re-write the entry
+in between, and a plain removal would delete that fresh copy. `CacheBacking.delete(_:ifModifiedAt:)` (and
+`SynchronousCacheBacking.remove(_:ifModifiedAt:)`) removes the entry only if its modification date is still the one the
+reader judged. The default compares the date `fetch` reports and then deletes (a backing that reports no date removes, as before); `LocalFolderCacheBacking` does both under its lock.
+`CacheRepository` and `AsyncCacheRepository` use it when an entry has expired, and read once more when the entry
+turned out to be a newer copy, so a reader gets the fresh value instead of an "expired" answer.
+
 ## 0.21.0 (2026-12-13): Swift 6.2, and the cache codec is a `JSONCodec` flavour resolved through DI
 
 Two PRs. **Breaking**: `CacheCodec` is removed. CoreKit is pre-1.0, which is why this is a minor and not a major.

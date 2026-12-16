@@ -34,9 +34,7 @@ enum ConfigEndpointBackingKind: String, CaseIterable, Sendable {
 @Suite("ConfigEndpoint backings — the same AppConfig from each, no consumer changes (W5)")
 struct ConfigEndpointBackingTests {
 
-    init() {
-        registerFleetCodecs()
-    }
+    private static let cacheCodec = JSONCodec(flavour: .numericDates)
 
     private static let seeded = AppConfigQuery(appId: "demo", environment: "prod")
     private static let unknown = AppConfigQuery(appId: "ghost", environment: "prod")
@@ -60,13 +58,14 @@ struct ConfigEndpointBackingTests {
             endpoint = RepositoryConfigEndpoint(repository: repository)
 
         case .inMemoryCache:
-            let repository = AsyncCacheRepository<AppConfig>("config", invalidateTime: .never, backing: InMemoryCacheBacking())
+            let repository = AsyncCacheRepository<AppConfig>(
+                "config", invalidateTime: .never, codec: Self.cacheCodec, backing: InMemoryCacheBacking())
             try await repository.save(Self.seeded.storageKey, data: expected)
             endpoint = RepositoryConfigEndpoint(repository: repository)
 
         case .asyncObjectStore:
             let repository = AsyncCacheRepository<AppConfig>(
-                "config", invalidateTime: .never,
+                "config", invalidateTime: .never, codec: Self.cacheCodec,
                 backing: ObjectStoreCacheBacking(client: InMemoryObjectStoreClient(), bucket: "evidence", node: "mac-a"))
             try await repository.save(Self.seeded.storageKey, data: expected)
             endpoint = RepositoryConfigEndpoint(repository: repository)
@@ -123,7 +122,8 @@ struct ConfigEndpointBackingTests {
             defer { tearDown() }
             let service = AppConfigService(
                 query: Self.seeded, endpoint: harness.endpoint,
-                cache: AsyncCacheRepository<AppConfig>("svc", invalidateTime: .never, backing: InMemoryCacheBacking()))
+                cache: AsyncCacheRepository<AppConfig>(
+                    "svc", invalidateTime: .never, codec: Self.cacheCodec, backing: InMemoryCacheBacking()))
             #expect(await service.bootstrap() == .fetched, "\(kind)")
             blocks.append(await service.block)
             versions.append(await service.currentConfig?.requiresUpdate(installedVersion: "1.0.0") ?? false)

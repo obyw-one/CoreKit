@@ -30,12 +30,23 @@ public struct LocalFolderCacheBacking: SynchronousCacheBacking {
 
     public let directory: URL
     public let ioProfile: FileIOProfile
+    public let sharing: Sharing
 
     public var fileIOProfile: FileIOProfile? { ioProfile }
 
-    public init(directory: URL, ioProfile: FileIOProfile = .atomic) {
+    /// Who else may be using the folder at the same time.
+    public enum Sharing: Sendable, Equatable {
+        /// This process alone. No lock is taken.
+        case process
+        /// Several processes. A write and a removal each take one lock on the folder, so a removal can re-check what
+        /// it is about to delete and a write never lands between that check and the removal.
+        case crossProcess
+    }
+
+    public init(directory: URL, ioProfile: FileIOProfile = .atomic, sharing: Sharing = .process) {
         self.directory = directory
         self.ioProfile = ioProfile
+        self.sharing = sharing
         // Best-effort mkdir -p. If this fails, a later write surfaces the underlying error.
         if !FileManager.default.fileExists(atPath: directory.path) {
             do {
@@ -57,21 +68,37 @@ public struct LocalFolderCacheBacking: SynchronousCacheBacking {
 
     public func write(_ data: Data, as entry: String) throws {
         let url = try location(of: entry)
-        switch ioProfile {
-        case .plain:
-            try data.write(to: url)
-        case .atomic:
-            try data.write(to: url, options: .atomic)
-        case .durable:
-            try durableWrite(data, to: url, entry: entry)
+        try exclusively {
+            switch ioProfile {
+            case .plain:
+                try data.write(to: url)
+            case .atomic:
+                try data.write(to: url, options: .atomic)
+            case .durable:
+                try durableWrite(data, to: url, entry: entry)
+            }
         }
     }
 
     public func remove(_ entry: String) throws -> Bool {
         let url = try location(of: entry)
-        guard FileManager.default.fileExists(atPath: url.path) else { return false }
-        try FileManager.default.removeItem(at: url)
-        return true
+        return try exclusively {
+            guard FileManager.default.fileExists(atPath: url.path) else { return false }
+            try FileManager.default.removeItem(at: url)
+            return true
+        }
+    }
+
+    /// Removes the entry only if its modification date, read now under the lock of a ``Sharing/crossProcess`` folder,
+    /// is still `judged`. An entry another process re-wrote in the meantime has a new date and stays.
+    public func remove(_ entry: String, ifModifiedAt judged: Date?) throws -> Bool {
+        let url = try location(of: entry)
+        return try exclusively {
+            guard FileManager.default.fileExists(atPath: url.path) else { return false }
+            if let judged, modificationDate(of: url) != judged { return false }
+            try FileManager.default.removeItem(at: url)
+            return true
+        }
     }
 
     public func contains(_ entry: String) throws -> Bool {
@@ -83,6 +110,13 @@ public struct LocalFolderCacheBacking: SynchronousCacheBacking {
         return try FileManager.default.contentsOfDirectory(
             at: directory, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]
         ).map(\.lastPathComponent)
+    }
+
+    private func exclusively<Result>(_ body: () throws -> Result) throws -> Result {
+        switch sharing {
+        case .process: try body()
+        case .crossProcess: try FolderLock(directory: directory).withExclusive(body)
+        }
     }
 
     // MARK: - Location
