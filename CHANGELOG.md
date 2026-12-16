@@ -14,7 +14,7 @@ dies), so several processes can use one cache folder. The default, `.process`, t
 An expiry sweep judges an entry from what it read and removes it afterwards; another process may re-write the entry
 in between, and a plain removal would delete that fresh copy. `CacheBacking.delete(_:ifModifiedAt:)` (and
 `SynchronousCacheBacking.remove(_:ifModifiedAt:)`) removes the entry only if its modification date is still the one the
-reader judged. A backing that cannot tell versions apart ignores the date, so every existing backing is unchanged.
+reader judged. The default compares the date `fetch` reports and then deletes (a backing that reports no date removes, as before); `LocalFolderCacheBacking` does both under its lock.
 `CacheRepository` and `AsyncCacheRepository` use it when an entry has expired, and read once more when the entry
 turned out to be a newer copy, so a reader gets the fresh value instead of an "expired" answer.
 ## Unreleased (next release 0.22.0): the finding vocabulary

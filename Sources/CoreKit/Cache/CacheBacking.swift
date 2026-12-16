@@ -88,7 +88,7 @@ public protocol CacheBacking: Sendable {
     func delete(_ entry: String) async throws -> Bool
 
     /// Removes `entry` only if its modification date is still `judged`, so a copy re-written since the read stays.
-    /// A backing that cannot tell versions apart ignores `judged` and deletes.
+    /// The default compares the date `fetch` reports, then deletes; a backing that can do both in one step overrides it.
     func delete(_ entry: String, ifModifiedAt judged: Date?) async throws -> Bool
 
     /// Whether `entry` is held.
@@ -108,7 +108,10 @@ extension CacheBacking {
     public var fileIOProfile: FileIOProfile? { nil }
 
     public func delete(_ entry: String, ifModifiedAt judged: Date?) async throws -> Bool {
-        try await delete(entry)
+        guard let judged else { return try await delete(entry) }
+        guard let current = try await fetch(entry) else { return false }
+        if let modified = current.modified, modified != judged { return false }
+        return try await delete(entry)
     }
 }
 
@@ -143,7 +146,12 @@ extension SynchronousCacheBacking {
         try remove(entry, ifModifiedAt: judged)
     }
 
-    public func remove(_ entry: String, ifModifiedAt judged: Date?) throws -> Bool { try remove(entry) }
+    public func remove(_ entry: String, ifModifiedAt judged: Date?) throws -> Bool {
+        guard let judged else { return try remove(entry) }
+        guard let current = try read(entry) else { return false }
+        if let modified = current.modified, modified != judged { return false }
+        return try remove(entry)
+    }
     @concurrent public func has(_ entry: String) async throws -> Bool { try contains(entry) }
     @concurrent public func entries() async throws -> [String] { try names() }
 }

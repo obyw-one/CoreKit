@@ -111,9 +111,22 @@ struct CrossProcessFolderTests {
         #expect(secondEntered >= firstLeft, "the second holder got in only after the first was done")
     }
 
-    @Test("a backing with no versions removes whatever it is asked to, ignoring the judged date")
-    func defaultIgnoresJudgedDate() async throws {
+    @Test("the default removal compares the date the backing reports, and keeps an entry that has another")
+    func defaultComparesDates() async throws {
         let backing = InMemoryCacheBacking()
+        try await backing.put(Data("x".utf8), as: "entry")
+        let judged = try #require(try await backing.fetch("entry")?.modified)
+
+        #expect(try await backing.delete("entry", ifModifiedAt: judged.addingTimeInterval(-5)) == false)
+        #expect(try await backing.has("entry"))
+        #expect(try await backing.delete("entry", ifModifiedAt: judged))
+        #expect(try await backing.has("entry") == false)
+        #expect(try await backing.delete("entry", ifModifiedAt: judged) == false, "an entry that is gone is not removed twice")
+    }
+
+    @Test("a backing that reports no modification date cannot tell versions apart, so it removes")
+    func undatedBackingRemoves() async throws {
+        let backing = Undated(inner: InMemoryCacheBacking())
         try await backing.put(Data("x".utf8), as: "entry")
         #expect(try await backing.delete("entry", ifModifiedAt: Date(timeIntervalSince1970: 1)))
         #expect(try await backing.has("entry") == false)
@@ -147,4 +160,17 @@ private final class Gate: Sendable {
 
     func open() { semaphore.signal() }
     func wait() { semaphore.wait() }
+}
+
+/// A backing that keeps its entries but never says when they were written.
+private struct Undated: CacheBacking {
+    let inner: any CacheBacking
+
+    func fetch(_ entry: String) async throws -> CacheBlob? {
+        try await inner.fetch(entry).map { CacheBlob(data: $0.data, modified: nil) }
+    }
+    func put(_ data: Data, as entry: String) async throws { try await inner.put(data, as: entry) }
+    func delete(_ entry: String) async throws -> Bool { try await inner.delete(entry) }
+    func has(_ entry: String) async throws -> Bool { try await inner.has(entry) }
+    func entries() async throws -> [String] { try await inner.entries() }
 }
