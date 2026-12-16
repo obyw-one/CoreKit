@@ -1,8 +1,17 @@
 # Changelog
 
-## Unreleased (next release 0.23.0): a folder shared across processes
+## 0.22.0 (2026-12-16): the finding vocabulary, and a folder shared across processes
 
-**Additive**: nothing public was removed, and a backing that does not opt in behaves as before.
+**Additive**: nothing public was removed or changed, which is why this is a minor. Two PRs (#66, #67), and the DI test
+fixes that were on develop since 0.21.0 (tests and one log line).
+
+### Added: `DoctorFinding` and `DoctorSeverity`
+
+One thing a health check found (`file`, `line`, `message`, `severity`) and how serious it is (`info`, `warn`, `crit`).
+They move down from shikki-plugin-api, where they were declared beside the `shi doctor` registrar, to the lowest layer,
+so a library below the plugin API (SwiftMCP's tools report their own health) and the plugin API itself speak ONE
+finding vocabulary instead of two. The names, cases and wire keys are the ones plugin-api has always had; plugin-api
+re-exports these under its own names for one release.
 
 ### Added: `LocalFolderCacheBacking(sharing: .crossProcess)`
 
@@ -17,17 +26,6 @@ in between, and a plain removal would delete that fresh copy. `CacheBacking.dele
 reader judged. The default compares the date `fetch` reports and then deletes (a backing that reports no date removes, as before); `LocalFolderCacheBacking` does both under its lock.
 `CacheRepository` and `AsyncCacheRepository` use it when an entry has expired, and read once more when the entry
 turned out to be a newer copy, so a reader gets the fresh value instead of an "expired" answer.
-## Unreleased (next release 0.22.0): the finding vocabulary
-
-**Additive**: nothing public was removed or changed, which is why this is a minor.
-
-### Added: `DoctorFinding` and `DoctorSeverity`
-
-One thing a health check found (`file`, `line`, `message`, `severity`) and how serious it is (`info`, `warn`, `crit`).
-They move down from shikki-plugin-api, where they were declared beside the `shi doctor` registrar, to the lowest layer,
-so a library below the plugin API (SwiftMCP's tools report their own health) and the plugin API itself speak ONE
-finding vocabulary instead of two. The names, cases and wire keys are the ones plugin-api has always had; plugin-api
-re-exports these under its own names for one release.
 
 ## 0.21.0 (2026-12-13): Swift 6.2, and the cache codec is a `JSONCodec` flavour resolved through DI
 
