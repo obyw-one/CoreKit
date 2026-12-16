@@ -384,7 +384,7 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
         try location.get()
     }
 
-    nonisolated private func load(_ id: String, hasNetwork: Bool) throws -> ModelType {
+    nonisolated private func load(_ id: String, hasNetwork: Bool, mayRetry: Bool = true) throws -> ModelType {
         let backing = try backing()
         let entry = engine.entry(for: id)
         let blob: CacheBlob?
@@ -400,15 +400,19 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
         case .value(let model):
             return model
         case .expired:
-            try invalidate(entry, in: backing)
+            let removed = try invalidate(entry, in: backing, judged: blob.modified)
+            if !removed, mayRetry, (try? backing.contains(entry)) == true {
+                return try load(id, hasNetwork: hasNetwork, mayRetry: false)
+            }
             throw CacheRepositoryError.noCacheAvailable
         }
     }
 
-    nonisolated private func invalidate(_ entry: String, in backing: any SynchronousCacheBacking) throws {
+    nonisolated private func invalidate(
+        _ entry: String, in backing: any SynchronousCacheBacking, judged: Date?
+    ) throws -> Bool {
         do {
-            // An entry that is already gone satisfies the invalidation.
-            _ = try backing.remove(entry)
+            return try backing.remove(entry, ifModifiedAt: judged)
         } catch {
             AppLog.cache.error("Cache invalidation error: \(error)")
             throw CacheRepositoryError.invalidateCache

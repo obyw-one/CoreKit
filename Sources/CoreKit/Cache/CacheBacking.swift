@@ -87,6 +87,10 @@ public protocol CacheBacking: Sendable {
     /// Removes `entry`. `true` when there was something to remove.
     func delete(_ entry: String) async throws -> Bool
 
+    /// Removes `entry` only if its modification date is still `judged`, so a copy re-written since the read stays.
+    /// The default compares the date `fetch` reports, then deletes; a backing that can do both in one step overrides it.
+    func delete(_ entry: String, ifModifiedAt judged: Date?) async throws -> Bool
+
     /// Whether `entry` is held.
     func has(_ entry: String) async throws -> Bool
 
@@ -102,6 +106,13 @@ public protocol CacheBacking: Sendable {
 
 extension CacheBacking {
     public var fileIOProfile: FileIOProfile? { nil }
+
+    public func delete(_ entry: String, ifModifiedAt judged: Date?) async throws -> Bool {
+        guard let judged else { return try await delete(entry) }
+        guard let current = try await fetch(entry) else { return false }
+        if let modified = current.modified, modified != judged { return false }
+        return try await delete(entry)
+    }
 }
 
 // MARK: - SynchronousCacheBacking
@@ -116,6 +127,8 @@ public protocol SynchronousCacheBacking: CacheBacking {
     func read(_ entry: String) throws -> CacheBlob?
     func write(_ data: Data, as entry: String) throws
     func remove(_ entry: String) throws -> Bool
+    /// The synchronous form of ``CacheBacking/delete(_:ifModifiedAt:)``.
+    func remove(_ entry: String, ifModifiedAt judged: Date?) throws -> Bool
     func contains(_ entry: String) throws -> Bool
     func names() throws -> [String]
 }
@@ -129,6 +142,16 @@ extension SynchronousCacheBacking {
     @concurrent public func fetch(_ entry: String) async throws -> CacheBlob? { try read(entry) }
     @concurrent public func put(_ data: Data, as entry: String) async throws { try write(data, as: entry) }
     @concurrent public func delete(_ entry: String) async throws -> Bool { try remove(entry) }
+    @concurrent public func delete(_ entry: String, ifModifiedAt judged: Date?) async throws -> Bool {
+        try remove(entry, ifModifiedAt: judged)
+    }
+
+    public func remove(_ entry: String, ifModifiedAt judged: Date?) throws -> Bool {
+        guard let judged else { return try remove(entry) }
+        guard let current = try read(entry) else { return false }
+        if let modified = current.modified, modified != judged { return false }
+        return try remove(entry)
+    }
     @concurrent public func has(_ entry: String) async throws -> Bool { try contains(entry) }
     @concurrent public func entries() async throws -> [String] { try names() }
 }
