@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased (next release 0.22.0): the finding vocabulary
+
+**Additive**: nothing public was removed or changed, which is why this is a minor.
+
+### Added: `DoctorFinding` and `DoctorSeverity`
+
+One thing a health check found (`file`, `line`, `message`, `severity`) and how serious it is (`info`, `warn`, `crit`).
+They move down from shikki-plugin-api, where they were declared beside the `shi doctor` registrar, to the lowest layer,
+so a library below the plugin API (SwiftMCP's tools report their own health) and the plugin API itself speak ONE
+finding vocabulary instead of two. The names, cases and wire keys are the ones plugin-api has always had; plugin-api
+re-exports these under its own names for one release.
+
 ## 0.21.0 (2026-12-13): Swift 6.2, and the cache codec is a `JSONCodec` flavour resolved through DI
 
 Two PRs. **Breaking**: `CacheCodec` is removed. CoreKit is pre-1.0, which is why this is a minor and not a major.

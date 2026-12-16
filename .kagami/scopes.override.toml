@@ -318,3 +318,12 @@ test_file_patterns = ["**/CoreKitTests/LanguageMode/**.swift"]
 expected_test_min = 10
 timeout_seconds = 300
 description = "Swift 6.2 language mode: SE-0461 caller isolation vs @concurrent, and the manifest ratchet. Run: kagami test --scope CoreKit --strict"
+
+[[scopes]]
+name = "CoreKitDiagnostics"
+test_target_name = "CoreKitTests"
+type_patterns = ["DoctorFindingTests"]
+test_file_patterns = ["**/CoreKitTests/Diagnostics/**.swift"]
+expected_test_min = 4
+timeout_seconds = 300
+description = "DoctorFinding and DoctorSeverity: the one finding vocabulary. Run: kagami test --scope CoreKitDiagnostics"
