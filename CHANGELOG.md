@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased (next release 0.23.0): a folder shared across processes
+
+**Additive**: nothing public was removed, and a backing that does not opt in behaves as before.
+
+### Added: `LocalFolderCacheBacking(sharing: .crossProcess)`
+
+A write and a removal each take one lock on the folder (`flock` on a `.lock` file inside it, released when the process
+dies), so several processes can use one cache folder. The default, `.process`, takes no lock.
+
+### Added: `delete(_:ifModifiedAt:)`, a removal that checks what it removes
+
+An expiry sweep judges an entry from what it read and removes it afterwards; another process may re-write the entry
+in between, and a plain removal would delete that fresh copy. `CacheBacking.delete(_:ifModifiedAt:)` (and
+`SynchronousCacheBacking.remove(_:ifModifiedAt:)`) removes the entry only if its modification date is still the one the
+reader judged. A backing that cannot tell versions apart ignores the date, so every existing backing is unchanged.
+`CacheRepository` and `AsyncCacheRepository` use it when an entry has expired, and read once more when the entry
+turned out to be a newer copy, so a reader gets the fresh value instead of an "expired" answer.
 ## Unreleased (next release 0.22.0): the finding vocabulary
 
 **Additive**: nothing public was removed or changed, which is why this is a minor.
