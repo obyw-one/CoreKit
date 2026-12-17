@@ -38,6 +38,25 @@ struct LoggingCapabilityTests {
             continuation.yield(LogRecord(level: level, category: category, message: message, privacy: privacy))
         }
 
+        /// The next `count` records `isOwn` accepts, in call order. Other tests log through the same global, so a
+        /// count alone would take their records; the deadline ends the wait when the provider was swapped away.
+        func take(_ count: Int, where isOwn: @Sendable (LogRecord) -> Bool, within limit: Duration = .seconds(10)) async
+            -> [LogRecord]
+        {
+            let timer = Task {
+                try? await Task.sleep(for: limit)
+                continuation.finish()
+            }
+            defer { timer.cancel() }
+            var out: [LogRecord] = []
+            for await record in stream where isOwn(record) {
+                out.append(record)
+                if out.count == count { break }
+            }
+            continuation.finish()
+            return out
+        }
+
         /// The next `count` records, in call order. Finishes the stream so a
         /// test can never hang waiting for a record that was never emitted —
         /// it gets a short list and a failed expectation instead.
@@ -86,25 +105,6 @@ struct LoggingCapabilityTests {
         #expect(records.allSatisfy { $0.privacy == .private }, "the convenience default is .private")
     }
 
-    @Test("the AppLog facade forwards category, level and the default privacy")
-    func facadeForwards() async {
-        let recorder = Recorder()
-        let previous = AppLog.provider
-        AppLog.provider = recorder
-        defer { AppLog.provider = previous }
-
-        AppLog.cache.error("Cache save error: boom")
-        AppLog.di.debug("Container 'X' registrations:")
-        AppLog.network.info("public please", privacy: .public)
-
-        let records = await recorder.take(3)
-        #expect(records.count == 3)
-        #expect(records[0] == LogRecord(level: .error, category: .cache, message: "Cache save error: boom", privacy: .private))
-        #expect(records[1].category == .di)
-        #expect(records[1].level == .debug)
-        #expect(records[2].privacy == .public)
-    }
-
     @Test("swift-log redaction is off by default and on when the host asks")
     func swiftLogRedaction() {
         #expect(SwiftLogLogger(subsystem: "s").redactsPrivateValues == false)
@@ -118,5 +118,48 @@ struct LoggingCapabilityTests {
             logger.log(level, category: .app, message: "portable", privacy: .public)
         }
         #expect(Bool(true), "the point is that this compiles and runs off AND on Apple")
+    }
+}
+
+// MARK: - Tests that write the process-global AppLog.provider
+
+/// These install a provider of their own, like every test in the platform-assembly suite, so they live in it: one
+/// serialized suite takes turns on the global, and no swap lands inside another test's assertion.
+extension CoreKitPlatformAssemblyTests {
+    @Test("the AppLog facade forwards category, level and the default privacy")
+    func facadeForwards() async {
+        let recorder = LoggingCapabilityTests.Recorder()
+        let previous = AppLog.provider
+        AppLog.provider = recorder
+        defer { AppLog.provider = previous }
+
+        let token = UUID().uuidString
+        AppLog.cache.error("Cache save error: \(token)")
+        AppLog.di.debug("Container 'X' registrations: \(token)")
+        AppLog.network.info("public please \(token)", privacy: .public)
+
+        let records = await recorder.take(3, where: { $0.message.contains(token) })
+        #expect(records.count == 3)
+        #expect(records.first == LogRecord(level: .error, category: .cache, message: "Cache save error: \(token)", privacy: .private))
+        #expect(records.dropFirst().first?.category == .di)
+        #expect(records.dropFirst().first?.level == .debug)
+        #expect(records.last?.privacy == .public)
+    }
+
+    @Test("the provider can be replaced while other tasks log through it")
+    func providerSwapRacesWithLogging() async {
+        let previous = AppLog.provider
+        defer { AppLog.provider = previous }
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<4 {
+                group.addTask {
+                    for _ in 0..<2_000 { AppLog.cache.debug("racing reader") }
+                }
+                group.addTask {
+                    for _ in 0..<2_000 { AppLog.provider = LoggingCapabilityTests.Recorder() }
+                }
+            }
+        }
+        #expect(type(of: AppLog.provider) == LoggingCapabilityTests.Recorder.self)
     }
 }
