@@ -64,8 +64,6 @@ public enum AppLog: Sendable {
     /// resolver. Code that must fail loudly on a missing registration resolves
     /// `(any LoggingProviding).self` and gets `ContainerError.notRegistered`
     /// (BR-L-06).
-    ///
-    /// Read and replaced under a lock: the assembly swaps it on every `DI.configure` while other tasks log through it.
     public static var provider: any LoggingProviding {
         get { providerSlot.value }
         set { providerSlot.value = newValue }
