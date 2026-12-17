@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.23.0 (2026-12-17): `AppLog.provider` is safe to replace while tasks log
+
+**A fix, with no public API change** (#69): `AppLog.provider` is still a `public static var`. What changed is that reading
+and replacing it is now safe at the same time.
+
+The provider was a process-global holding an existential (`any LoggingProviding`), which is more than one machine word,
+and nothing guarded it. `CoreKitPlatformAssembly` replaces it on every `DI.configure`, and tests swap it, while other tasks
+log through it. A read that met a write saw half of each and touched freed memory. Measured on the `CoreKitLogging` scope
+on a loaded machine: 0 of 10 runs passed (5 helper crashes with `EXC_BAD_ACCESS`, 5 hangs), in three different stacks
+that all read or write the provider (`Container.deinit`, a test's `makeSUT`, the logging test's recorder). At the fix: 10
+of 10.
+
+- The provider lives in one `LockedState` slot, the canonical primitive that claims `Sendable` without `@unchecked`.
+  The shrink-only `@unchecked Sendable` ratchet stays at its baseline.
+- The tests that install a provider now take turns (one serialized suite), `facadeForwards` keeps only the records
+  carrying its own token, and the recorder's `take` has a deadline, so a displaced recorder fails the test and no longer
+  waits forever. A new test swaps the provider from four tasks while four others log.
+- A consumer needs to change nothing. One that swapped the provider while logging, in a test, no longer races.
+
 ## 0.22.0 (2026-12-16): the finding vocabulary, and a folder shared across processes
 
 **Additive**: nothing public was removed or changed, which is why this is a minor. Two PRs (#66, #67), and the DI test

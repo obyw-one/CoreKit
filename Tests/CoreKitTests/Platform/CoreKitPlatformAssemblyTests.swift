@@ -8,7 +8,7 @@ import Testing
 /// rather than going through `DI.configure`, which replaces the process-global
 /// `Container.default`: a process-global plus parallel Swift Testing is a latent
 /// race ([[a-process-global-test-override-plus-parallel-swift-testing-is-a-latent-race]]).
-@Suite("CoreKitPlatformAssembly")
+@Suite("CoreKitPlatformAssembly", .serialized)
 struct CoreKitPlatformAssemblyTests {
     private func makeSUT(
         environment: DIEnvironment = .production,

@@ -64,11 +64,13 @@ public enum AppLog: Sendable {
     /// resolver. Code that must fail loudly on a missing registration resolves
     /// `(any LoggingProviding).self` and gets `ContainerError.notRegistered`
     /// (BR-L-06).
-    ///
-    /// Same write-once rationale as ``subsystem``.
-    nonisolated(unsafe) public static var provider: any LoggingProviding = CoreKitPlatformDefaults.makeLogger(
-        subsystem: Bundle.main.bundleIdentifier ?? "CoreKit"
-    )
+    public static var provider: any LoggingProviding {
+        get { providerSlot.withLock { $0 } }
+        set { providerSlot.withLock { $0 = newValue } }
+    }
+
+    private static let providerSlot = LockedState<any LoggingProviding>(
+        CoreKitPlatformDefaults.makeLogger(subsystem: Bundle.main.bundleIdentifier ?? "CoreKit"))
 
     // MARK: - Categories
 
