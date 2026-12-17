@@ -65,17 +65,22 @@ steps:
   # gated without anyone remembering to edit this file, so the gate cannot go stale. `--strict` makes a run that
   # executed nothing, or fewer tests than a scope's floor, exit 2, never green; any red scope exits 1.
   #
-  # kagami runs with the agent user's real home. The local backend gives every step a HOME under /var/folders, which
-  # kagami's history guard (HistoryStoreHome) refuses as a sweep zone, and the guard has no override.
-  #
-  # That real home holds kagami's one history database, which every kagami run on this Mac writes, the maintainer's
-  # own runs included. A scope that passed but could not record its row inside the default lock-retry window exits 2
-  # (pipeline 190: CoreKitSecurity 15/15 and CoreKitReachability, both green, both exit 2). KAGAMI_LOCK_RETRY_MS makes
-  # the step wait for the lock for five minutes instead of failing; a red scope still exits 1 and nothing is skipped.
+  # kagami runs with a home of its own, `~/.woodpecker-ci-home/corekit` under the agent user's real home. The local
+  # backend gives every step a HOME under /var/folders, which kagami's history guard (HistoryStoreHome) refuses as a
+  # sweep zone, and the guard has no override. The real home is accepted, but it holds the one history database every
+  # kagami run on this Mac writes, the maintainer's own included. Sharing it failed twice: a scope that passed but could
+  # not record its row inside the default lock-retry window exits 2 (pipeline 190), and waiting five minutes for the
+  # lock outlasted the pipeline's 60-minute limit (pipeline 192). A home of its own has one writer, so there is no lock
+  # to wait for and no wait to configure; a red scope still exits 1 and nothing is skipped. Its history is the CI's own:
+  # read it with `HOME=~/.woodpecker-ci-home/corekit kagami history`.
   kagami-gate:
     image: bash
     commands:
-      - env HOME="$$(dscl . -read /Users/$$(id -un) NFSHomeDirectory | awk '{print $$2}')" KAGAMI_LOCK_RETRY_MS=300000 kagami test --all --strict
+      - |
+        REAL_HOME=$$(dscl . -read /Users/$$(id -un) NFSHomeDirectory | awk '{print $$2}')
+        CI_HOME="$$REAL_HOME/.woodpecker-ci-home/corekit"
+        mkdir -p "$$CI_HOME"
+        env HOME="$$CI_HOME" kagami test --all --strict
 
   # The whole package (every library target, CoreKitUI included) for the iOS Simulator. Derived data and the package
   # checkouts live inside the workspace, so nothing is written to ~/Library/Developer. Simulator builds need no
