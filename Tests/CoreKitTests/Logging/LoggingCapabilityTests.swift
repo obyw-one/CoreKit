@@ -119,4 +119,21 @@ struct LoggingCapabilityTests {
         }
         #expect(Bool(true), "the point is that this compiles and runs off AND on Apple")
     }
+
+    @Test("the provider can be replaced while other tasks log through it")
+    func providerSwapRacesWithLogging() async {
+        let previous = AppLog.provider
+        defer { AppLog.provider = previous }
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<4 {
+                group.addTask {
+                    for _ in 0..<2_000 { AppLog.cache.debug("racing reader") }
+                }
+                group.addTask {
+                    for _ in 0..<2_000 { AppLog.provider = Recorder() }
+                }
+            }
+        }
+        #expect(type(of: AppLog.provider) == Recorder.self)
+    }
 }
