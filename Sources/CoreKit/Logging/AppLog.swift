@@ -65,11 +65,11 @@ public enum AppLog: Sendable {
     /// `(any LoggingProviding).self` and gets `ContainerError.notRegistered`
     /// (BR-L-06).
     public static var provider: any LoggingProviding {
-        get { providerSlot.value }
-        set { providerSlot.value = newValue }
+        get { providerSlot.withLock { $0 } }
+        set { providerSlot.withLock { $0 = newValue } }
     }
 
-    private static let providerSlot = LoggingProviderSlot(
+    private static let providerSlot = LockedState<any LoggingProviding>(
         CoreKitPlatformDefaults.makeLogger(subsystem: Bundle.main.bundleIdentifier ?? "CoreKit"))
 
     // MARK: - Categories
@@ -194,23 +194,5 @@ public struct DebugAddress: Sendable {
     public static func addressOf(_ o: UnsafeRawPointer) -> String {
         let addr = Int(bitPattern: o)
         return String(format: "%p", addr)
-    }
-}
-
-// MARK: - LoggingProviderSlot
-
-/// The one place ``AppLog/provider`` lives. An existential is more than one word, so an unguarded read that meets a
-/// write can see half of each and touch freed memory; every access here holds the lock, and nothing runs under it.
-private final class LoggingProviderSlot: @unchecked Sendable {
-    private let lock = NSLock()
-    private var current: any LoggingProviding
-
-    init(_ initial: any LoggingProviding) {
-        current = initial
-    }
-
-    var value: any LoggingProviding {
-        get { lock.withLock { current } }
-        set { lock.withLock { current = newValue } }
     }
 }
