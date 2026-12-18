@@ -172,6 +172,11 @@ type_patterns = [
   "CoreKitJSONCodecAssemblyTests",
   "JSONValueLiteralsTests",
   "CacheFlavourJSONCodingTests",
+  # The two flavours #71 adds. Listed here for the reason the comments above
+  # record twice: a suite absent from this list is NOT RUN, and the scope goes
+  # green having examined the same tests as before.
+  "NumericDatesSortedTests",
+  "SnakeCasePrettyTests",
 ]
 test_file_patterns = ["**/CoreKitTests/JSON/**.swift"]
 # MEASURED by the runner at the rebased head, not inherited and not inferred:
@@ -186,7 +191,8 @@ test_file_patterns = ["**/CoreKitTests/JSON/**.swift"]
 # #46 +17 -> 31, #47 +8 -> 22, union 14+17+8 = 39. Both floors were EXACT;
 # only a first static count here was wrong, by 6, from a brace walk that ran
 # past a suite's end into its file-mates.
-expected_test_min = 64
+# 64 + the 6 tests of #71's two suites (4 numericDatesSorted, 2 snakeCasePretty).
+expected_test_min = 70
 timeout_seconds = 300
 description = "JSON helpers, JSONValue(untyped:), JSONValue: Codable and the fleet codec (JSONCoding: flavours byte-pinned, DI assembly, resolved() default). Run: kagami test --scope CoreKitJSON"
 [[scopes]]
