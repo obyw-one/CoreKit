@@ -1,3 +1,4 @@
+import CoreKitTestSupport
 import Foundation
 import Testing
 @testable import CoreKit
@@ -114,9 +115,10 @@ struct CoreKitSyncTests {
 
     @Test("T-40 and T-40a Sync/ and Reconcile/ compile anywhere: no SwiftData, no Apple-only framework")
     func sourceRatchet() throws {
-        let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-        precondition(FileManager.default.fileExists(atPath: root.appending(path: "Package.swift").path),
-                     "run through kagami from the package root")
+        let root = TestPackagePaths.packageRoot()
+        // WHY: a precondition TRAPS the process and takes the whole run with it; a test must fail, not abort.
+        try #require(FileManager.default.fileExists(atPath: root.appending(path: "Package.swift").path),
+                     "the package root must resolve from #filePath")
         let sources = root.appending(path: "Sources").appending(path: "CoreKit")
         let forbidden = ["import SwiftData", "import AppKit", "import UIKit", "import CoreData", "import Combine"]
         var checked = 0
@@ -138,7 +140,7 @@ struct CoreKitSyncTests {
 
     @Test("T-40b Sync/ links no clock: the order key arrives as plain values")
     func noClockDependency() throws {
-        let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        let root = TestPackagePaths.packageRoot()
         let sync = root.appending(path: "Sources").appending(path: "CoreKit").appending(path: "Sync")
         let files = (FileManager.default.enumerator(at: sync, includingPropertiesForKeys: nil)?
             .compactMap { $0 as? URL } ?? []).filter { $0.pathExtension == "swift" }
