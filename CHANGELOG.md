@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.24.0 (2026-12-19): two JSON flavours, for signed bytes and for readable command output
+
+**Additive** (#72): two new `JSONCodec.Flavour` cases. A consumer that switches over `Flavour` without a `default` must
+handle them; every other consumer needs to change nothing.
+
+- `numericDatesSorted`: sorted keys and Foundation numeric dates. It is for bytes that are signed or compared, where the
+  key order must be guaranteed and the dates must stay numbers. `canonical` sorts the keys but writes dates as ISO-8601.
+- `snakeCasePretty`: snake_case keys, sorted, ISO-8601 dates, one key per line. It is for command output that people and
+  scripts read a line at a time. `snakeCase` writes the same content on one line.
+
+`CoreKitJSONCodecAssembly` registers both under their own name, like every other flavour.
+
+The macOS gate in CI now runs kagami with a home of its own, so it no longer waits for the history lock (#71).
+
 ## 0.23.0 (2026-12-17): `AppLog.provider` is safe to replace while tasks log
 
 **A fix, with no public API change** (#69): `AppLog.provider` is still a `public static var`. What changed is that reading
