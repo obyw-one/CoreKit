@@ -57,7 +57,8 @@ struct PackageManifestRatchetTests {
     func everyTargetCarriesTheSettings() throws {
         let manifest = try Self.manifest()
         let targets = Self.declaredTargets(in: manifest)
-        #expect(targets.count == 7, "the manifest declares \(targets.count) targets: \(targets)")
+        // WHY: 8 since W7 added CoreKitSyncTests; the guarantee is the attachment count below, not this number.
+        #expect(targets.count == 8, "the manifest declares \(targets.count) targets: \(targets)")
         #expect(
             manifest.components(separatedBy: "swiftSettings: approachableConcurrency").count - 1 == targets.count,
             "\(targets.count) targets but a different number of settings attachments: \(targets)")
