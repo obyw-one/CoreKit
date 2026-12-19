@@ -61,6 +61,17 @@ public struct JSONCodec: JSONCoding {
         /// of a typed file store (the `.shikki-unit.json` contract). Differs from ``pretty`` only by the
         /// escaped slashes, which existing files already carry.
         case humanReadable
+        /// ``numericDates`` + `sortedKeys`: the bytes a signature was taken over before
+        /// ISO-8601 dates were the fleet default. A signed payload cannot move to
+        /// ``canonical`` without invalidating every signature already in circulation, and
+        /// ``numericDates`` alone leaves key order to the type's declaration order, which is
+        /// not a guarantee a signature may rest on. For verifying what is already signed —
+        /// a new signing scheme uses ``canonical``.
+        case numericDatesSorted
+        /// ``snakeCase`` + `prettyPrinted`: a snake_case file or `--json` output a person
+        /// reads, and that a consumer may parse a line at a time. `snakeCase` alone is
+        /// compact, so adopting it would change such a contract rather than only its looks.
+        case snakeCasePretty
     }
 
     /// The name the cache's codec is registered under in the DI container.
@@ -74,10 +85,14 @@ public struct JSONCodec: JSONCoding {
 
     private var encoder: JSONEncoder {
         let encoder = JSONEncoder()
-        if flavour != .numericDates { encoder.dateEncodingStrategy = .iso8601 }
+        if flavour != .numericDates, flavour != .numericDatesSorted {
+            encoder.dateEncodingStrategy = .iso8601
+        }
         switch flavour {
         case .numericDates:
             break
+        case .numericDatesSorted:
+            encoder.outputFormatting = [.sortedKeys]
         case .humanReadable:
             encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
         case .standard:
@@ -89,15 +104,22 @@ public struct JSONCodec: JSONCoding {
         case .snakeCase:
             encoder.outputFormatting = [.sortedKeys]
             encoder.keyEncodingStrategy = .convertToSnakeCase
+        case .snakeCasePretty:
+            encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
+            encoder.keyEncodingStrategy = .convertToSnakeCase
         }
         return encoder
     }
 
     private var decoder: JSONDecoder {
         let decoder = JSONDecoder()
-        if flavour != .numericDates { decoder.dateDecodingStrategy = .iso8601 }
+        if flavour != .numericDates, flavour != .numericDatesSorted {
+            decoder.dateDecodingStrategy = .iso8601
+        }
         // Symmetric with the encoder: whatever `snakeCase` writes, this reads.
-        if flavour == .snakeCase { decoder.keyDecodingStrategy = .convertFromSnakeCase }
+        if flavour == .snakeCase || flavour == .snakeCasePretty {
+            decoder.keyDecodingStrategy = .convertFromSnakeCase
+        }
         return decoder
     }
 
