@@ -333,3 +333,15 @@ test_file_patterns = ["**/CoreKitTests/Diagnostics/**.swift"]
 expected_test_min = 4
 timeout_seconds = 300
 description = "DoctorFinding and DoctorSeverity: the one finding vocabulary. Run: kagami test --scope CoreKitDiagnostics"
+
+[[scopes]]
+# CoreKitSync — W7 of spec f8a3c2d9
+name = "CoreKitSync"
+language = "swift"
+package_path = "."
+test_target_name = "CoreKitSyncTests"
+type_patterns = ["CoreKitSyncTests"]
+test_file_patterns = ["**/CoreKitSyncTests/**/*.swift"]
+expected_test_min = 14
+timeout_seconds = 900
+description = "The intent outbox survives a kill and keeps its corr_id; the entity types join commutatively; Sync/ links no clock so CoreKit's graph cannot grow"
