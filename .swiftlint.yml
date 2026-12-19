@@ -76,6 +76,9 @@ opt_in_rules:
 included:
   - Sources
   - Tests
+  # The manifest is Swift the hook stages like any other: without it here, every
+  # Package.swift edit was committed unlinted.
+  - Package.swift
 
 excluded:
   - .build
