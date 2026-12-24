@@ -1,5 +1,83 @@
 # Changelog
 
+## 1.0.0 — PROPOSED, NOT SCHEDULED
+
+**A proposal, not a release.** Nothing is tagged. It exists so that promoting
+CoreKit to 1.0.0 is a decision the operator can take or decline, with the cost
+written down.
+
+**Why.** A `from:` requirement caps at the next MAJOR, so on a 0.x package
+`from: "0.7.2"` means `0.7.2 ..< 1.0.0` — every 0.x release is admitted, while
+0.x SemVer explicitly permits a minor to break API. Raising a 0.x floor buys
+visibility, not protection. A sweep of 33 fleet manifests on 2026-12-24 found
+74 such pins. **CoreKit is named in seven of the worst rows**: three
+consumer manifests still declare `0.1.0` against a current `0.24.0` — 23 minors
+of drift, admitted without review — and four more sit between 17 and 22 minors
+behind. The per-consumer table is fleet inventory and stays in the internal
+report rather than in this file.
+
+At 1.0.0 the same `from:` gains a real ceiling.
+
+**What it costs.** 1.0.0 promises that a MINOR will not break a consumer.
+Everything public on the day of the tag becomes removable only at 2.0.0.
+
+### Preconditions
+
+**CoreKit carries no structural blocker.** Unlike shikki-plugin-api — whose
+surface holds 49 public types of one specific plugin's vocabulary — nothing
+here belongs to another package. The only work before a freeze is clearing
+four deprecations, and two of them are a one-line deletion each.
+
+- **`AppLogger`** (`Logging/AppLog.swift`) — the typealias for `CategoryLog`,
+  deprecated in favour of resolving `any LoggingProviding`. Its own message
+  says it is *"kept for one minor."* It was introduced on 2026-12-01 and
+  **seven minors have shipped since** (0.18.0 through 0.24.0). It has outlived
+  its stated term by six and should simply go.
+- **`Encodable.prettyJson`** and **`Data.prettyJson`** — both swallow the
+  encoding error; `prettyJSON()` throws instead. Two deletions, and callers
+  have the replacement already.
+- **`CacheRepository.init(_:)` without `baseDirectory:`** — relying on the
+  default cache directory. This one is a migration rather than a deletion: a
+  caller must pass the directory its path layer resolves. The non-deprecated
+  initialiser above it already serves every call that passes one.
+
+### What 1.0.0 would freeze
+
+Measured at `9bd9cf5` — 116 files, 12,762 lines, **four** products.
+
+| product | public types |
+|---|---|
+| `CoreKit` | **173** (28 protocols), 95 files |
+| `CoreKitTestSupport` | 19, 11 files — conformance harnesses and ratchets other repos' tests import |
+| `CoreKitSecurity` | 8 (2 protocols), 6 files — `AuthPersistenceManager`, `KeychainManager` and their protocols and mocks |
+| `CoreKitUI` | 4 (2 protocols), 4 files |
+
+`CoreKit` by area: Paths 31, Cache 18, Config 13, Reconcile 12, ObjectStore 12,
+Flags 11, DI 11, Logging 8, Drain 8, Platform 7, JSON 6, EventBus 6,
+Environment 6, Capacity 5, Utilities 4, Repository 3, Reachability 3,
+Concurrency 3, Network 2, Diagnostics 2, Queue 1, Extensions 1.
+
+The 28 protocols are the part that matters, because a protocol cannot gain a
+requirement after 1.0 without breaking every conformer: `AppConfigServiceProtocol`,
+`CacheBacking`, `CacheRepositoryProtocol`, `ConfigEndpoint`, `DeviceCapacityProbing`,
+`DIAssembly`, `DrainClock`, `Draining`, `EnvironmentKey`, `EnvKeyProviding`,
+`EventBusProviding`, `FeatureFlagKey`, `FeatureFlagResolving`, `JSONCoding`,
+`LoggingProviding`, `ObjectStoreClient`, `PathResolving`, `ReachabilityProviding`,
+`RepositoryProtocol`, `Resolver`, `ResourceStoring`, `S3Transport`,
+`SynchronousCacheBacking`, `VirtualDocumentOwning`, `VirtualNodeConvertible`,
+`VirtualNodeNaming`, `VirtualPathOwnerable`, `VirtualPathOwning`.
+
+The `CoreKit` / `CoreKitUI` split is part of the contract too: `CoreKit` is
+SwiftUI/Combine/Network-free so it builds on Linux. Freezing that is a feature,
+not a cost.
+
+### Recommendation
+
+**CoreKit is the better first 1.0.0 of the two.** It has no equivalent of the
+Moto gate; clearing four deprecations is the whole precondition, and three of
+them are deletions. Doing CoreKit first also sets the precedent on the package
+the most consumers pin.
+
 ## 0.24.0 (2026-12-19): two JSON flavours, for signed bytes and for readable command output
 
 **Additive** (#72): two new `JSONCodec.Flavour` cases. A consumer that switches over `Flavour` without a `default` must
