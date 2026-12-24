@@ -8,7 +8,7 @@ package_path = "."
 type_patterns = ["CacheRepositoryTests", "CacheNamingCodecTests", "ContainerTests", "ResolveTests", "ContainerBehaviourTests", "ResolvePropertyWrapperTests", "DIConfigureOnceTests", "InMemoryRepositoryTests", "OrderedQueueTests", "ReconcilerTests", "AssemblyResolutionTests", "ContainerWeakScopeTests"]
 test_file_patterns = ["**/CoreKitTests/*.swift"]
 timeout_seconds = 300
-expected_test_min = 133
+expected_test_min = 127  # was 133; -6 with the removal of the deprecated CacheRepository initialiser — the 2 back-compat init tests and the 3 CacheDefaultLocationDITests cases (plus the suite node kagami counts as a row)
 description = "CoreKit cache + container + resolve suites. Run: kagami test --scope CoreKitCache"
 
 [[scopes]]
@@ -124,7 +124,7 @@ test_target_name = "CoreKitTests"
 package_path = "."
 type_patterns = ["CacheBackingConformanceTests", "AWSSignatureV4Tests", "S3ObjectStoreClientTests", "ObjectStoreCacheBackingTests", "LocalFolderCacheBackingTests", "CacheRepositoryBackingTests", "CacheDefaultLocationTests", "CacheDefaultLocationDITests", "CrossProcessFolderTests"]
 test_file_patterns = ["**/CoreKitTests/CacheBackings/**.swift"]
-expected_test_min = 75
+expected_test_min = 71  # was 75; -4 with the removal of the deprecated CacheRepository initialiser — the 3 CacheDefaultLocationDITests cases plus the suite node kagami counts as a row
 timeout_seconds = 600
 description = "Cache backings: behaviour + contract suites over every backing, SigV4 known-answer, S3 client, node-id addressing. Run: kagami test --scope CoreKitCacheBackings"
 
