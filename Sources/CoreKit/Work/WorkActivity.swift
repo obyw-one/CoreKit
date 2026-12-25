@@ -103,36 +103,18 @@ public struct WorkActivity: Codable, Sendable, Equatable {
         .seconds(max(0, now.timeIntervalSince(lastActivityAt ?? started)))
     }
 
-    /// What may honestly be said about the work.
+    /// Whether the work has been silent for longer than the caller tolerates.
     ///
-    /// The order of the questions is the whole design. An end status is the
-    /// only thing that settles success or failure, so it is asked first.
-    /// Liveness is asked next, because work that is gone cannot be stalled.
-    /// Silence is asked last, and can only ever yield ``WorkState/blocked``.
+    /// This is a FACT about output, and deliberately not a verdict about the
+    /// work. Silence is evidence of silence: a linker, a cold compile and a
+    /// walk over a 38 GB tree all go quiet while working hard. Whoever owns
+    /// the lifecycle vocabulary decides what a stall MEANS; this package only
+    /// reports that it happened and for how long.
     ///
-    /// Work that is gone with no status recorded yields
-    /// ``WorkState/indeterminate`` rather than ``WorkState/failed``: it ended,
-    /// and how it ended was never captured — somebody else reaped it, or the
-    /// watcher died before it could write the status down. That is an
-    /// unanswered question, and calling it a failure invents the answer.
-    ///
-    /// - Parameters:
-    ///   - endStatus: the work's status once it has ended, nil while it runs.
-    ///   - isGone: whether the worker can no longer run. Nil means the question
-    ///     could not be answered, which is NOT the same as "no".
-    ///   - policy: the silence the caller tolerates. Nil means the caller is not
-    ///     watching for stalls, so silence says nothing about this work.
-    public func state(
-        at now: Date,
-        started: Date,
-        endStatus: Int32?,
-        isGone: Bool?,
-        policy: StallPolicy?
-    ) -> WorkState {
-        if let endStatus { return endStatus == 0 ? .succeeded : .failed }
-        guard let isGone else { return .indeterminate }
-        if isGone { return .indeterminate }
-        guard let policy else { return .running }
-        return silence(at: now, started: started) > policy.silence ? .blocked : .running
+    /// Nil `policy` means the caller is not watching for stalls, so the
+    /// question does not arise and the answer is false.
+    public func isStalled(at now: Date, started: Date, policy: StallPolicy?) -> Bool {
+        guard let policy else { return false }
+        return silence(at: now, started: started) > policy.silence
     }
 }

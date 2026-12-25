@@ -39,27 +39,6 @@ private func makeLedger() -> (FileWorkLedger, URL) {
 
 // MARK: - The vocabulary
 
-@Suite("WorkState says only what was measured")
-struct WorkStateSuite {
-    @Test("indeterminate is neither alive nor finished")
-    func indeterminateCommitsToNothing() {
-        #expect(WorkState.indeterminate.isAlive == false)
-        #expect(WorkState.indeterminate.isFinished == false)
-    }
-
-    @Test("a stalled worker is still a live worker")
-    func blockedIsAlive() {
-        #expect(WorkState.blocked.isAlive)
-        #expect(WorkState.blocked.isFinished == false)
-    }
-
-    @Test("only the two ended states are finished")
-    func finishedStates() {
-        let finished = WorkState.allCases.filter(\.isFinished)
-        #expect(Set(finished) == Set([.succeeded, .failed]))
-    }
-}
-
 @Suite("WorkProgress refuses to divide by a total it does not have")
 struct WorkProgressSuite {
     @Test("a fraction needs a positive total")
@@ -143,70 +122,43 @@ struct WorkActivitySuite {
 
 // MARK: - The verdict, which is the whole point
 
-@Suite("WorkActivity.state answers only what the evidence supports")
-struct WorkStateVerdictSuite {
+@Suite("WorkActivity reports stall facts, never a lifecycle verdict")
+struct WorkStallFactsSuite {
     private let activity = WorkActivity()
     private let policy = StallPolicy(silence: .seconds(60))
 
-    @Test("an end status settles it, whatever else is true")
-    func endStatusWins() {
-        let stalled = WorkActivity()
+    @Test("with no policy the question does not arise")
+    func noPolicyMeansNotStalled() {
         let now = epoch.addingTimeInterval(10_000)
-        #expect(
-            stalled.state(at: now, started: epoch, endStatus: 0, isGone: false, policy: policy)
-                == .succeeded)
-        #expect(
-            stalled.state(at: now, started: epoch, endStatus: 1, isGone: false, policy: policy)
-                == .failed)
+        #expect(activity.isStalled(at: now, started: epoch, policy: nil) == false)
     }
 
-    @Test("an unanswerable liveness probe yields indeterminate, never running")
-    func unreadableProbeIsIndeterminate() {
-        #expect(
-            activity.state(
-                at: epoch, started: epoch, endStatus: nil, isGone: nil, policy: policy)
-                == .indeterminate)
+    @Test("silence past the window is a stall")
+    func silencePastWindowIsStalled() {
+        #expect(activity.isStalled(at: epoch.addingTimeInterval(61), started: epoch, policy: policy))
     }
 
-    @Test("gone with no recorded status is indeterminate, not failed")
-    func goneWithoutStatusIsIndeterminate() {
+    @Test("silence inside the window is not")
+    func silenceInsideWindowIsNotStalled() {
         #expect(
-            activity.state(
-                at: epoch, started: epoch, endStatus: nil, isGone: true, policy: policy)
-                == .indeterminate)
-    }
-
-    @Test("with no policy, silence says nothing and the work reads as running")
-    func noPolicyMeansNoStallVerdict() {
-        let now = epoch.addingTimeInterval(10_000)
-        #expect(
-            activity.state(at: now, started: epoch, endStatus: nil, isGone: false, policy: nil)
-                == .running)
-    }
-
-    @Test("silence past the window is blocked, and blocked is alive")
-    func silencePastWindowIsBlocked() {
-        let now = epoch.addingTimeInterval(61)
-        let verdict = activity.state(
-            at: now, started: epoch, endStatus: nil, isGone: false, policy: policy)
-        #expect(verdict == .blocked)
-        #expect(verdict.isAlive)
-    }
-
-    @Test("silence inside the window is running")
-    func silenceInsideWindowIsRunning() {
-        let now = epoch.addingTimeInterval(59)
-        #expect(
-            activity.state(at: now, started: epoch, endStatus: nil, isGone: false, policy: policy)
-                == .running)
+            activity.isStalled(at: epoch.addingTimeInterval(59), started: epoch, policy: policy)
+                == false)
     }
 
     @Test("silence exactly at the window has not yet exceeded it")
-    func boundaryIsNotYetBlocked() {
-        let now = epoch.addingTimeInterval(60)
+    func boundaryIsNotYetStalled() {
         #expect(
-            activity.state(at: now, started: epoch, endStatus: nil, isGone: false, policy: policy)
-                == .running)
+            activity.isStalled(at: epoch.addingTimeInterval(60), started: epoch, policy: policy)
+                == false)
+    }
+
+    @Test("fresh output clears a stall")
+    func outputClearsAStall() {
+        var active = WorkActivity()
+        active.observeOutput("still here", at: epoch.addingTimeInterval(100))
+        #expect(
+            active.isStalled(at: epoch.addingTimeInterval(120), started: epoch, policy: policy)
+                == false)
     }
 }
 
@@ -244,6 +196,12 @@ struct TrackedWorkSuite {
         let work = makeWork(deadline: epoch.addingTimeInterval(10))
         #expect(work.isOverdue(at: epoch.addingTimeInterval(11)))
         #expect(work.isOverdue(at: epoch.addingTimeInterval(9)) == false)
+    }
+
+    @Test("an unfinished run is not a failed one")
+    func unfinishedIsNotFailed() {
+        #expect(makeWork().endedSuccessfully == nil)
+        #expect(makeWork().hasEnded == false)
     }
 
     @Test("a round trip through JSON preserves every field")
@@ -303,7 +261,8 @@ struct FileWorkLedgerSuite {
         try ledger.release(id: "job-1", endStatus: 0, reason: .ended, ended: epoch)
         let read = try #require(try ledger.entry(id: "job-1"))
         #expect(read.endReason == .ended)
-        #expect(read.state(at: epoch, isGone: nil, policy: nil) == .succeeded)
+        #expect(read.endedSuccessfully == true)
+        #expect(read.hasEnded)
     }
 
     @Test("discard frees the id for the next claimant")

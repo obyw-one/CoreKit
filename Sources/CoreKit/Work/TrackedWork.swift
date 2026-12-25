@@ -139,15 +139,20 @@ public struct TrackedWork: Codable, Sendable, Equatable, Identifiable {
         requirements.isSubset(of: available)
     }
 
-    /// What may honestly be said about this work right now.
-    ///
-    /// `isGone` is the implementation's answer to "can the worker still run":
-    /// a pid probe for a subprocess, a task-registry lookup in-process. Nil
-    /// when it could not be answered, which yields ``WorkState/indeterminate``
-    /// rather than a guess.
-    public func state(at now: Date, isGone: Bool?, policy: StallPolicy?) -> WorkState {
-        activity.state(
-            at: now, started: started, endStatus: endStatus, isGone: isGone, policy: policy)
+    /// True once an ending has been recorded for this work.
+    public var hasEnded: Bool { ended != nil }
+
+    /// True when the work ended and said so successfully. Nil while it runs:
+    /// an unfinished run is not a failed one.
+    public var endedSuccessfully: Bool? {
+        guard let endStatus else { return nil }
+        return endStatus == 0
+    }
+
+    /// Whether the work has been silent longer than the caller tolerates.
+    /// A fact about output, not a verdict about the work.
+    public func isStalled(at now: Date, policy: StallPolicy?) -> Bool {
+        activity.isStalled(at: now, started: started, policy: policy)
     }
 
     /// True when the deadline has passed. A run with no deadline never has.

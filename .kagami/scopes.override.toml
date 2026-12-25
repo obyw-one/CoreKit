@@ -335,8 +335,11 @@ timeout_seconds = 300
 description = "DoctorFinding and DoctorSeverity: the one finding vocabulary. Run: kagami test --scope CoreKitDiagnostics"
 
 [[scopes]]
-# The tracked-work contract — the platform-neutral vocabulary shikki, ShellKit
-# and shikki-client all follow (backlog f8c7db2e). The load-bearing contract is
+# The tracked-work FACTS — platform-neutral, Foundation only, so shikki,
+# ShellKit and shikki-client all build it (backlog f8c7db2e). It deliberately
+# carries NO lifecycle enum: ShikkiWorkVocabulary.WorkState (plugin-api 0.33.0)
+# is the fleet's one vocabulary, and an obyw-one kit does not know shikki, so
+# the facts->state mapping lives in shikki. The load-bearing contract is
 # that an unmeasured probe never reads as alive and never justifies taking a
 # lock: a zombie holding both fleet build slots blocked every lane for 19
 # minutes on 2026-12-19 and again on 2026-12-24.
@@ -344,8 +347,8 @@ name = "CoreKitWork"
 language = "swift"
 package_path = "."
 test_target_name = "CoreKitTests"
-type_patterns = ["WorkStateSuite", "WorkProgressSuite", "WorkActivitySuite", "WorkStateVerdictSuite", "TrackedWorkSuite", "FileWorkLedgerSuite", "WorkReclaimSuite"]
+type_patterns = ["WorkProgressSuite", "WorkActivitySuite", "WorkStallFactsSuite", "TrackedWorkSuite", "FileWorkLedgerSuite", "WorkReclaimSuite"]
 test_file_patterns = ["**/CoreKitTests/Work/**.swift"]
-expected_test_min = 36
+expected_test_min = 32
 timeout_seconds = 300
-description = "TrackedWork: WorkState (running/blocked/succeeded/failed/indeterminate), WorkActivity byte+line+progress accumulation, StallPolicy silence windows, WorkRequirement routing, and FileWorkLedger where the entry file IS the lock. Run: kagami test --scope CoreKitWork --strict"
+description = "TrackedWork FACTS only — no lifecycle vocabulary lives here (that is ShikkiWorkVocabulary.WorkState in shikki-plugin-api). WorkActivity byte+line+progress accumulation, StallPolicy silence windows, WorkRequirement routing, liveness as Bool? where nil never justifies reclaiming a lock, and FileWorkLedger where the entry file IS the lock. Run: kagami test --scope CoreKitWork --strict"

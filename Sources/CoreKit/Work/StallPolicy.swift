@@ -1,62 +1,9 @@
 //
-//  WorkState.swift
+//  StallPolicy.swift
 //  CoreKit
 //
 
 import Foundation
-
-// MARK: - What a watcher is allowed to conclude
-
-/// What may honestly be said about work a watcher did not run itself.
-///
-/// ## Why `blocked` and `indeterminate` both exist
-///
-/// A watcher can be wrong in two directions, and the two mistakes cost
-/// different things.
-///
-/// Saying "dead" about work that is merely quiet destroys work that was fine:
-/// a linker, a long compile, or a directory walk over a 38 GB tree all go
-/// silent while working hard. So silence gets its own answer — ``blocked`` —
-/// which means ALIVE AND NOT PROGRESSING, and never "gone".
-///
-/// Saying "running" about work nobody could measure is the same class of error
-/// pointing the other way: it manufactures evidence. A lock held by a worker
-/// whose state could not be read is not running work, it is an unanswered
-/// question, and ``indeterminate`` is the only honest answer. Defaulting an
-/// unreadable probe to `running` is how a dead owner keeps a lock — measured
-/// on this fleet on 2026-12-19 and again on 2026-12-24, when zombie CI
-/// children held both build slots and blocked every lane for 19 minutes.
-public enum WorkState: String, Codable, Sendable, Equatable, CaseIterable {
-    /// Alive, and it has reported activity within the stall window.
-    case running
-    /// Alive, and it has reported nothing for longer than the stall window.
-    /// Stalled work is still running work: this is a report, not a verdict.
-    case blocked
-    /// It ended, and said so successfully.
-    case succeeded
-    /// It ended badly, or it was stopped.
-    case failed
-    /// Nobody could measure it. Never read this as any of the other four.
-    case indeterminate
-
-    /// True when the work has stopped for good — nothing more will come of it.
-    public var isFinished: Bool {
-        switch self {
-        case .succeeded, .failed: return true
-        case .running, .blocked, .indeterminate: return false
-        }
-    }
-
-    /// True when the worker is known to be alive. Deliberately false for
-    /// ``indeterminate``: "not known to be dead" is not "known to be alive",
-    /// and a reclaimer that conflates the two reaps live work.
-    public var isAlive: Bool {
-        switch self {
-        case .running, .blocked: return true
-        case .succeeded, .failed, .indeterminate: return false
-        }
-    }
-}
 
 // MARK: - How far it got
 
