@@ -1,6 +1,31 @@
 # Changelog
 
-## 0.25.0 (2026-12-25): five deprecated symbols removed
+## 0.25.0 (2026-12-25): a tracked-work facts plane, and five deprecated symbols removed
+
+### Added — `CoreKit/Work`, a facts plane the fleet can share
+
+One record for a unit of work the fleet started, carrying only FACTS: what, for
+whom, since when, until when it may run, what it has reported. `TrackedWork`,
+`WorkActivity`, `WorkProgress`, `WorkOwner`, `WorkEndReason`, `StallPolicy`,
+`WorkLedger` / `FileWorkLedger`, and a `WorkLivenessProbe` whose answer is
+`Bool?`.
+
+**It deliberately carries NO lifecycle vocabulary.** The 11-state `WorkState`
+lives in `ShikkiWorkVocabulary` (shikki-plugin-api 0.33.0), and the mapping from
+these facts to that state lives in shikki, which depends on both. An obyw-one
+kit does not know shikki, so putting a second `WorkState` here would have made
+two vocabularies for one concept — the draft did exactly that and it was cut
+before release.
+
+Two details worth knowing. `WorkLivenessProbe` returns `Bool?`, not `Bool`:
+`nil` means "I could not tell", which a defensive `false` would silently turn
+into "dead" — a measurement that cannot express its own uncertainty is how a
+watcher reports healthy while the thing it watches dies. And `WorkRequirement`
+(`.shell`) lets a node decline work it cannot run: an iOS node decodes a job,
+sees it needs a subprocess, and declines — rather than anyone writing an
+in-process re-implementation with no honest behaviour to offer.
+
+### Removed — five deprecated symbols
 
 **Breaking for anyone still calling them** — but every fleet consumer was checked
 first, keyed on `import CoreKit` rather than on the type name, and only one
