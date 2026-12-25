@@ -165,13 +165,6 @@ public struct CategoryLog: Sendable {
     }
 }
 
-/// The type `AppLog`'s categories hand out.
-///
-/// Was `os.Logger` on Apple and `Logging.Logger` elsewhere — the split BR-L-07
-/// bans. It is one type on every target now.
-@available(*, deprecated, message: "Resolve `any LoggingProviding` instead; AppLog is a facade kept for one minor.")
-public typealias AppLogger = CategoryLog
-
 // MARK: - Address Utilities
 
 /// Address debugging utilities

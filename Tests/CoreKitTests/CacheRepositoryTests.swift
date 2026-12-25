@@ -115,24 +115,6 @@ final class CacheRepositoryTests: XCTestCase {
         try? neverCache.delete(neverId)
     }
 
-    // MARK: - Back-compat surface
-
-    /// The 2-arg `init(_:invalidateTime:)` shape used all over the ecosystem
-    /// must still compile (deprecated) & default to the `.container` envelope.
-    /// Where it stores is covered by `CacheDefaultLocationTests`.
-    @available(*, deprecated, message: "exercises the deprecated initialiser on purpose")
-    func testBackCompatTwoArgInitDefaultsToContainerEnvelope() {
-        let legacy = CacheRepository<TestModel>("BackCompatDefaults", invalidateTime: .inTime(ttl: 3600))
-        XCTAssertEqual(legacy.envelope, .container)
-    }
-
-    /// The pre-existing 1-arg default-TTL init must also still compile (deprecated).
-    @available(*, deprecated, message: "exercises the deprecated initialiser on purpose")
-    func testBackCompatOneArgInitStillCompiles() {
-        let legacy = CacheRepository<TestModel>("BackCompatOneArg")
-        XCTAssertEqual(legacy.envelope, .container)
-    }
-
     // MARK: - Directory override
 
     private func makeTempDir(_ label: String = "cache") -> URL {

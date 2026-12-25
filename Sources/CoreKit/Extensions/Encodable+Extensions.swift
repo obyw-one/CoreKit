@@ -35,18 +35,4 @@ public extension Encodable {
     func compactJSON(using codec: any JSONCoding = ResolvedJSONCoding(flavour: .canonical)) throws -> String {
         try codec.encode(self).utf8Text()
     }
-
-    @available(*, deprecated, message: "Swallows the encoding error — use `try prettyJSON()`, or `try? prettyJSON()` at a log site. Removed in CoreKit 0.10.0.")
-    var prettyJson: String? {
-        try? prettyJSON()
-    }
-
-    @available(
-        *,
-        deprecated,
-        message: "Swallows the encoding error — use `try compactJSON()`, or `try? compactJSON()` at a log site. Removed in CoreKit 0.10.0."
-    )
-    var lessPrettyJson: String? {
-        try? compactJSON()
-    }
 }

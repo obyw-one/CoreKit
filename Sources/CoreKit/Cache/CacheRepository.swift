@@ -224,42 +224,6 @@ nonisolated public struct CacheRepository<T: Codable & Sendable>: CacheRepositor
             requestedProfile: ioProfile, location: location)
     }
 
-    /// The historical initialiser, whose `baseDirectory` could be left out.
-    ///
-    /// Left out (or `nil`), the directory used to be the app's documents folder,
-    /// a default nobody chose. It now resolves through the ``PathResolving``
-    /// registered in the dependency container (``CacheDirectory``), and when
-    /// none is registered every operation throws
-    /// ``CacheLocationError/noPathLayerRegistered(cache:)`` — never a fallback
-    /// folder. A call that passes a real `baseDirectory:` is unchanged, and is
-    /// served by the non-deprecated initialiser above.
-    @available(*, deprecated, message: """
-        Relying on the default cache directory is deprecated. Pass `baseDirectory:` (the directory your path layer resolved),         or `in:` the PathResolving that owns a CacheDirectory. A nil directory now resolves through the PathResolving         registered in DI, and throws CacheLocationError when none is.
-        """)
-    public init(
-        _ name: String,
-        invalidateTime: InvalidateTime = .inTime(ttl: 7 * 24 * 60 * 60),
-        baseDirectory: URL? = nil,
-        envelope: EnvelopeMode = .container,
-        naming: FileNaming = .legacy,
-        codec: any JSONCoding = .cache,
-        ioProfile: FileIOProfile = .atomic
-    ) {
-        if let baseDirectory {
-            self.init(
-                name, invalidateTime: invalidateTime, baseDirectory: baseDirectory, envelope: envelope, naming: naming,
-                codec: codec, ioProfile: ioProfile)
-        } else if let paths = Container.default.resolveOptional((any PathResolving).self) {
-            self.init(
-                name, invalidateTime: invalidateTime, in: paths, envelope: envelope, naming: naming, codec: codec,
-                ioProfile: ioProfile)
-        } else {
-            self.init(
-                name, invalidateTime: invalidateTime, envelope: envelope, naming: naming, codec: codec,
-                requestedProfile: ioProfile, location: .failure(.noPathLayerRegistered(cache: name)))
-        }
-    }
-
     /// Create a `CacheRepository` over an injected synchronous backing
     /// (BR-RP-11). There is no default backing here: where the bytes live is
     /// the caller's decision.
