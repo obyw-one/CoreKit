@@ -352,3 +352,12 @@ test_file_patterns = ["**/CoreKitTests/Work/**.swift"]
 expected_test_min = 32
 timeout_seconds = 300
 description = "TrackedWork FACTS only — no lifecycle vocabulary lives here (that is ShikkiWorkVocabulary.WorkState in shikki-plugin-api). WorkActivity byte+line+progress accumulation, StallPolicy silence windows, WorkRequirement routing, liveness as Bool? where nil never justifies reclaiming a lock, and FileWorkLedger where the entry file IS the lock. Run: kagami test --scope CoreKitWork --strict"
+
+[[scopes]]
+name = "CoreKitPathAnchor"
+test_target_name = "CoreKitTests"
+language = "swift"
+package_path = "."
+type_patterns = ["PathAnchorTests"]
+test_file_patterns = ["**/CoreKitTests/Paths/PathAnchorTests.swift"]
+expected_test_min = 7
