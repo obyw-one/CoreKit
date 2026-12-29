@@ -31,7 +31,6 @@ struct PathAnchorTests {
 
     @Test("an EMPTY SHIKKI_ROOT is ignored, not resolved against")
     func emptyIsIgnored() {
-        // WHY: an empty variable is SET, so a raw read resolves against "".
         let env = TypedEnvironment([PathAnchorEnv.shikkiRoot.rawValue: ""])
         #expect(PathAnchor.shikkiHome(environment: env, home: home).path
                 == expectedDefault.path)
@@ -66,7 +65,6 @@ struct PathAnchorTests {
 
     @Test("XDG_DATA_HOME has no effect on the root")
     func xdgIsNotConsulted() {
-        // WHY: the removed defect answered from XDG on Linux.
         let elsewhere = FileManager.default.temporaryDirectory
             .appending(path: "xdg-elsewhere", directoryHint: .isDirectory)
         let env = TypedEnvironment(["XDG_DATA_HOME": elsewhere.path])
