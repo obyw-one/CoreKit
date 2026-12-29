@@ -2,65 +2,55 @@ import Foundation
 
 /// The environment this kit reads when rooting a ``VirtualPath``.
 public enum PathAnchorEnv: String, EnvironmentKey {
-    case xdgDataHome = "XDG_DATA_HOME"
+    case shikkiRoot = "SHIKKI_ROOT"
 }
 
-/// Where a ``VirtualPath`` is rooted on a real filesystem.
+/// The root a ``VirtualPath`` materialises under: the shikki home.
 ///
-/// ``VirtualPath`` is deliberately relative — it materialises through
-/// ``VirtualPath/fileURL(under:)`` and carries no base of its own. That left
-/// every consumer to invent one, so each app grew its own answer to "what is
-/// the application-support directory". shikki-client's reached for
-/// `$XDG_CONFIG_HOME` on macOS, which is not a macOS convention at all.
+/// `$SHIKKI_ROOT` when set, else `.shikki` under the user home. There is no
+/// second location to fall back to, on any platform.
 ///
-/// This is the one anchor those consumers share. It RESOLVES ONLY: like
-/// ``VirtualPath/fileURL(under:)`` it creates nothing, so a caller that needs
-/// the directory to exist creates it explicitly, and a caller that only wants
-/// to name a path has no side effect.
+/// Resolves only — it creates nothing, so a caller that needs the directory
+/// to exist creates it.
 public enum PathAnchor {
 
-    /// The per-user directory an application keeps its own data in.
-    ///
-    /// Apple platforms: `Library/Application Support` for the user domain as
-    /// `FileManager` reports it, which is the app's container when sandboxed —
-    /// that is what makes it right on iOS without a special case.
-    ///
-    /// Linux: ``xdgDataHome(environment:home:)``. XDG is the correct answer
-    /// HERE, inside the kit, as one platform's convention; what is wrong is an
-    /// app reaching for XDG on macOS, which this anchor exists to stop.
-    public static func applicationSupport(
-        environment: TypedEnvironment = .current(),
-        home: URL? = nil
-    ) throws -> URL {
-        #if canImport(Darwin)
-        return try FileManager.default.url(
-            for: .applicationSupportDirectory, in: .userDomainMask,
-            appropriateFor: nil, create: false)
-        #else
-        return xdgDataHome(environment: environment, home: home)
-        #endif
-    }
+    /// The brand that names the system's root directory.
+    public static let brandName = "shikki"
 
-    /// The Linux rule, as a pure function so it is testable on every platform
-    /// rather than only on the one that runs it.
+    /// The shikki home's directory name under a user home — the brand as a
+    /// hidden name. Composed, so the spelling has one origin.
+    public static let shikkiHomeDirName = PathVocabulary.currentComponent + brandName
+
+    /// The shikki home root — the single entry point to the system's trees.
     ///
-    /// `$XDG_DATA_HOME` when it is set to an ABSOLUTE path, else
-    /// `~/.local/share`. A relative value is ignored, as the spec requires:
-    /// resolving against one would silently write beneath the process's
-    /// working directory. An empty value never arrives here — ``TypedEnvironment``
-    /// already folds empty into `nil`.
-    public static func xdgDataHome(
+    /// `$SHIKKI_ROOT` if set, with a leading `~` expanded; otherwise
+    /// ``shikkiHomeDirName`` under `home`.
+    ///
+    /// On iOS `NSHomeDirectory()` is the sandbox container, so the container
+    /// is where the shikki root lives there — no platform branch.
+    public static func shikkiHome(
         environment: TypedEnvironment = .current(),
         home: URL? = nil
     ) -> URL {
         let base = home ?? URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
-        guard let declared = environment[PathAnchorEnv.xdgDataHome],
-              declared.hasPrefix(PathVocabulary.wireSeparator)
-        else {
-            return base
-                .appending(path: ".local", directoryHint: .isDirectory)
-                .appending(path: "share", directoryHint: .isDirectory)
+        guard let declared = environment[PathAnchorEnv.shikkiRoot] else {
+            return base.appending(path: shikkiHomeDirName, directoryHint: .isDirectory)
         }
-        return URL(fileURLWithPath: declared, isDirectory: true)
+        return expandingTilde(declared, against: base)
+    }
+
+    /// `~` and `~/…` against `base`, as the shikki root override is written in
+    /// practice. A path that does not start with `~` is returned as given, so
+    /// this never invents a root the caller did not ask for.
+    static func expandingTilde(_ declared: String, against base: URL) -> URL {
+        let tilde = "~"
+        guard declared == tilde || declared.hasPrefix(tilde + PathVocabulary.wireSeparator) else {
+            return URL(fileURLWithPath: declared, isDirectory: true)
+        }
+        let remainder = String(declared.dropFirst(tilde.count))
+            .drop(while: { String($0) == PathVocabulary.wireSeparator })
+        return remainder.isEmpty
+            ? base
+            : base.appending(path: String(remainder), directoryHint: .isDirectory)
     }
 }

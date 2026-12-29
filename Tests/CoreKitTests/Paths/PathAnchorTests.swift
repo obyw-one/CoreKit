@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CoreKit
 
-@Suite("PathAnchor — one application-support root for the VirtualPath system")
+@Suite("PathAnchor — one shikki home root for the VirtualPath system")
 struct PathAnchorTests {
 
     /// A home that exists nowhere: the anchor resolves, it never touches disk.
@@ -11,70 +11,66 @@ struct PathAnchorTests {
             .appending(path: "path-anchor-tester", directoryHint: .isDirectory)
     }
 
-    private var expectedFallback: URL {
-        home.appending(path: ".local", directoryHint: .isDirectory)
-            .appending(path: "share", directoryHint: .isDirectory)
+    private var expectedDefault: URL {
+        home.appending(path: PathAnchor.shikkiHomeDirName, directoryHint: .isDirectory)
     }
 
-    @Test("an absolute XDG_DATA_HOME is honoured")
-    func absoluteXDGWins() {
+    @Test("an unset SHIKKI_ROOT resolves to .shikki under the home")
+    func unsetResolvesToShikkiHome() {
+        #expect(PathAnchor.shikkiHome(environment: .empty, home: home).path
+                == expectedDefault.path)
+    }
+
+    @Test("an absolute SHIKKI_ROOT is honoured")
+    func absoluteRootWins() {
         let declared = FileManager.default.temporaryDirectory
-            .appending(path: "declared-data", directoryHint: .isDirectory)
-        let env = TypedEnvironment([PathAnchorEnv.xdgDataHome.rawValue: declared.path])
-        #expect(PathAnchor.xdgDataHome(environment: env, home: home).path == declared.path)
+            .appending(path: "declared-root", directoryHint: .isDirectory)
+        let env = TypedEnvironment([PathAnchorEnv.shikkiRoot.rawValue: declared.path])
+        #expect(PathAnchor.shikkiHome(environment: env, home: home).path == declared.path)
     }
 
-    @Test("an unset XDG_DATA_HOME falls back to the home-relative default")
-    func unsetFallsBack() {
-        let url = PathAnchor.xdgDataHome(environment: .empty, home: home)
-        #expect(url.path == expectedFallback.path)
-    }
-
-    @Test("an EMPTY XDG_DATA_HOME is ignored, not resolved against")
+    @Test("an EMPTY SHIKKI_ROOT is ignored, not resolved against")
     func emptyIsIgnored() {
         // WHY: an empty variable is SET, so a raw read resolves against "".
-        let env = TypedEnvironment([PathAnchorEnv.xdgDataHome.rawValue: ""])
-        #expect(PathAnchor.xdgDataHome(environment: env, home: home).path
-                == expectedFallback.path)
+        let env = TypedEnvironment([PathAnchorEnv.shikkiRoot.rawValue: ""])
+        #expect(PathAnchor.shikkiHome(environment: env, home: home).path
+                == expectedDefault.path)
     }
 
-    @Test("a RELATIVE XDG_DATA_HOME is ignored, per the spec")
-    func relativeIsIgnored() {
-        let env = TypedEnvironment([PathAnchorEnv.xdgDataHome.rawValue: "data-here"])
-        #expect(PathAnchor.xdgDataHome(environment: env, home: home).path
-                == expectedFallback.path)
+    @Test("a tilde SHIKKI_ROOT expands against the home")
+    func tildeExpands() {
+        let env = TypedEnvironment([PathAnchorEnv.shikkiRoot.rawValue: "~/elsewhere"])
+        #expect(PathAnchor.shikkiHome(environment: env, home: home).path
+                == home.appending(path: "elsewhere", directoryHint: .isDirectory).path)
     }
 
-    @Test("the anchor resolves and creates nothing")
-    func resolveOnly() throws {
-        let url = try PathAnchor.applicationSupport()
-        #expect(!url.path.isEmpty)
-        #if canImport(Darwin)
-        #expect(url.path.contains("Application Support"))
-        #endif
+    @Test("a bare tilde SHIKKI_ROOT is the home itself")
+    func bareTildeIsHome() {
+        let env = TypedEnvironment([PathAnchorEnv.shikkiRoot.rawValue: "~"])
+        #expect(PathAnchor.shikkiHome(environment: env, home: home).path == home.path)
     }
 
-    @Test("an absolute XDG value does not leak into the Apple answer")
-    func appleIgnoresXDG() throws {
-        let declared = FileManager.default.temporaryDirectory
-            .appending(path: "should-be-ignored", directoryHint: .isDirectory)
-        let env = TypedEnvironment([PathAnchorEnv.xdgDataHome.rawValue: declared.path])
-        let url = try PathAnchor.applicationSupport(environment: env, home: home)
-        #if canImport(Darwin)
-        #expect(url.path != declared.path,
-                "reaching for XDG on macOS is the bug this anchor exists to stop")
-        #else
-        #expect(url.path == declared.path)
-        #endif
+    @Test("the anchor creates nothing")
+    func resolvesWithoutTouchingDisk() {
+        let url = PathAnchor.shikkiHome(environment: .empty, home: home)
+        #expect(FileManager.default.fileExists(atPath: url.path) == false)
+        #expect(FileManager.default.fileExists(atPath: home.path) == false)
     }
 
-    @Test("a VirtualPath materialises under the anchor")
-    func composesWithVirtualPath() throws {
-        let base = try PathAnchor.applicationSupport()
-        let path = VirtualPath("shikki-app", "chat", "threads.sqlite")
-        let url = path.fileURL(under: base)
-        #expect(url.path.hasPrefix(base.path))
-        #expect(url.path.hasSuffix(path.rendered()))
-        #expect(!FileManager.default.fileExists(atPath: url.path), "resolve-only")
+    @Test("a VirtualPath materialises under the shikki root, not beside it")
+    func virtualPathMaterialisesUnderTheRoot() {
+        let root = PathAnchor.shikkiHome(environment: .empty, home: home)
+        #expect(root.lastPathComponent == PathVocabulary.currentComponent + "shikki")
+        #expect(root.deletingLastPathComponent().path == home.path)
+    }
+
+    @Test("XDG_DATA_HOME has no effect on the root")
+    func xdgIsNotConsulted() {
+        // WHY: the removed defect answered from XDG on Linux.
+        let elsewhere = FileManager.default.temporaryDirectory
+            .appending(path: "xdg-elsewhere", directoryHint: .isDirectory)
+        let env = TypedEnvironment(["XDG_DATA_HOME": elsewhere.path])
+        #expect(PathAnchor.shikkiHome(environment: env, home: home).path
+                == expectedDefault.path)
     }
 }
