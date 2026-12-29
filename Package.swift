@@ -128,6 +128,11 @@ let package = Package(
             swiftSettings: approachableConcurrency
         ),
         .testTarget(
+            name: "CoreKitSyncTests",
+            dependencies: ["CoreKit", "CoreKitTestSupport"],
+            swiftSettings: approachableConcurrency
+        ),
+        .testTarget(
             name: "CoreKitSecurityTests",
             dependencies: ["CoreKitSecurity", "CoreKit", "CoreKitTestSupport"],
             swiftSettings: approachableConcurrency
