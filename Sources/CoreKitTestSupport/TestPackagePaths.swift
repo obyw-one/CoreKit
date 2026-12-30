@@ -2,14 +2,9 @@ import Foundation
 
 // MARK: - TestPackagePaths
 
-/// The ONE way a test locates the package it belongs to (CoreKit #21 review:
-/// "did we not need the same Path DI system we have in shikki … one SSoT for
-/// this topic"). Mirrors `ShikkiTestPaths.packageRoot(fromTestFile:)` in
-/// shikki (#1668 review: three ratchets each counted parent components from
-/// `#filePath`; a moved test broke the count silently) and the marker-walk
-/// `PathResolvers.searchUp(for:)` in shikki-plugin-api — this is the copy
-/// every kit will consume once spec one-path-resolution-ssot lands; until
-/// then it is the only `#filePath` walk CoreKit is allowed.
+/// The ONE way a test locates the package it belongs to: it walks up to the
+/// manifest rather than counting parent components from the source-file
+/// literal, a count a moved test file breaks silently.
 public enum TestPackagePaths {
     /// The nearest ancestor of `testFile` that carries `Package.swift`.
     public static func packageRoot(fromTestFile testFile: StaticString = #filePath) -> URL {
@@ -22,7 +17,7 @@ public enum TestPackagePaths {
     /// (spec one-path-resolution-ssot T-01).
     public static func packageRoot(fromFilePath path: String) -> URL {
         var dir = URL(fileURLWithPath: path).deletingLastPathComponent()
-        while dir.path != "/" {
+        while dir.path != PathVocabulary.wireSeparator {
             if FileManager.default.fileExists(atPath: dir.appending(path: "Package.swift", directoryHint: .notDirectory).path) {
                 return dir
             }

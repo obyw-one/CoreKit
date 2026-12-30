@@ -2,12 +2,11 @@ import Foundation
 
 // MARK: - CountedDepthWalkRatchet
 
-/// Scans a test tree for the counted-depth `#filePath` walk pattern that
-/// shikki #1668 banned and spec one-path-resolution-ssot BR-PATH-02 makes
-/// fleet-wide: a test takes `URL(fileURLWithPath: #filePath)` and chains
+/// Scans a test tree for the counted-depth walk BR-PATH-02 bans fleet-wide: a
+/// test builds a `URL` from the compiler's source-file literal and chains
 /// `.deletingLastPathComponent()` (or `.pathComponents.dropLast`) some
-/// hand-counted number of times to locate the package. Moving the test
-/// file silently changes what it points at.
+/// hand-counted number of times to locate the package. Moving the test file
+/// silently changes what it points at.
 ///
 /// The one legitimate implementation carries `// path-ssot: primitive` on
 /// its file. Everything else is a hit — the ratchet consumes the marker,
@@ -40,10 +39,10 @@ public enum CountedDepthWalkRatchet {
             let enumerator = FileManager.default.enumerator(
                 at: testsRoot,
                 includingPropertiesForKeys: nil
-            ) else { return [] }
+            )
+        else { return [] }
         while let obj = enumerator.nextObject() {
-            guard let url = obj as? URL else { continue }
-            guard url.pathExtension == "swift" else { continue }
+            guard let url = obj as? URL, url.pathExtension == "swift" else { continue }
             let text = try String(contentsOf: url, encoding: .utf8)
             hits.append(contentsOf: scanText(text, at: url.path))
         }
@@ -62,8 +61,7 @@ public enum CountedDepthWalkRatchet {
         guard hasCountedCall else { return [] }
         var hits: [Hit] = []
         for (idx, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
-            where line.contains("#filePath")
-        {
+            where line.contains("#filePath") {
             hits.append(Hit(file: file, line: idx + 1))
         }
         return hits
