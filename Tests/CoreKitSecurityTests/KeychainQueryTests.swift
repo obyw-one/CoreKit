@@ -23,13 +23,17 @@ struct KeychainQueryTests {
         (query as NSDictionary)[key]
     }
 
+    /// A CFString-valued attribute, read as a `String` so two of them compare.
+    private func name(_ key: CFString, of query: CFDictionary) -> String? {
+        attribute(key, of: query) as? String
+    }
+
     // MARK: - Accessibility travels on the stored item
 
     @Test("The stored item carries the manager's accessibility class", arguments: KeychainAccessibility.allCases)
     func addCarriesAccessibility(_ accessibility: KeychainAccessibility) {
         let query = makeSUT().add(Data("v".utf8), for: "account", accessibility: accessibility)
-        let stored = attribute(kSecAttrAccessible, of: query) as CFString?
-        #expect(stored == accessibility.secAttribute)
+        #expect(name(kSecAttrAccessible, of: query) == accessibility.secAttribute as String)
     }
 
     @Test("The four classes map to four distinct kSecAttrAccessible values")
@@ -68,7 +72,7 @@ struct KeychainQueryTests {
             sut.remove("token"),
         ]
         for query in queries {
-            #expect(attribute(kSecClass, of: query) as CFString? == kSecClassGenericPassword)
+            #expect(name(kSecClass, of: query) == kSecClassGenericPassword as String)
             #expect(attribute(kSecAttrService, of: query) as? String == "io.example.app")
             #expect(attribute(kSecAttrAccount, of: query) as? String == "token")
         }
@@ -85,7 +89,7 @@ struct KeychainQueryTests {
     func lookupAsksForData() {
         let query = makeSUT().lookup("k")
         #expect(attribute(kSecReturnData, of: query) as? Bool == true)
-        #expect(attribute(kSecMatchLimit, of: query) as CFString? == kSecMatchLimitOne)
+        #expect(name(kSecMatchLimit, of: query) == kSecMatchLimitOne as String)
     }
 
     @Test("The stored item carries the value")
