@@ -3,10 +3,11 @@
 //  CoreKitSecurity
 //
 
-#if canImport(Security)
-
 import Foundation
+
+#if canImport(Security)
 import Security
+#endif
 
 /// When the Security framework will hand an item's data back.
 ///
@@ -32,7 +33,12 @@ public enum KeychainAccessibility: Sendable, CaseIterable {
     /// device.
     case afterFirstUnlockThisDeviceOnly
 
+    #if canImport(Security)
     /// The `kSecAttrAccessible` value to store the item under.
+    ///
+    /// Apple platforms only — the other members of this type describe what a
+    /// class promises and compile everywhere, so platform-neutral code can
+    /// reason about accessibility without the Security framework.
     public var secAttribute: CFString {
         switch self {
         case .whenUnlocked:
@@ -45,6 +51,7 @@ public enum KeychainAccessibility: Sendable, CaseIterable {
             kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         }
     }
+    #endif
 
     /// Whether an item stored under this class survives a restore onto a
     /// different device. `false` means losing the device loses the item.
@@ -67,5 +74,3 @@ public enum KeychainAccessibility: Sendable, CaseIterable {
         }
     }
 }
-
-#endif
