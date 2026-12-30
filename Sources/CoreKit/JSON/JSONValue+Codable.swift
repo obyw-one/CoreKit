@@ -2,23 +2,14 @@ import Foundation
 
 // MARK: - JSONValue: Codable
 //
-// `JSONValue` has been `Sendable + Equatable` with `init(untyped:)` / `untyped`
-// since it was extracted from shikki's `PlanRepository` (#1505). That pair
-// speaks `JSONSerialization`, which is the right boundary for a Foundation
-// caller and the wrong one for a `Decodable` model: a field whose shape is the
-// SENDER'S choice — "whatever JSON they put here" — could not be a stored
-// property of a `Codable` struct without that model owning a
-// `JSONSerialization` round-trip itself.
+// `init(untyped:)` / `untyped` speak `JSONSerialization`: the right boundary for
+// a Foundation caller, the wrong one for a `Decodable` model, because a field
+// whose shape is the SENDER'S choice cannot be a stored property of a `Codable`
+// struct without that model owning a round-trip itself. This conformance is
+// what lets it be one, so a caller declares the field and nothing else.
 //
-// shikki#1961 hit exactly that and had to declare a LOCAL primitive
-// (`AgentToolArguments` in `ShiKit/CodeGen/AgentToolSurface.swift`) to decode
-// an OpenAI tool call's `arguments`. Two vocabularies for one concept is the
-// defect this conformance removes; the instruction was "add one primitive to
-// CoreKit", not a second type.
-//
-// This is an EXTENSION, in its own file, so `JSONValue.swift` keeps every
-// existing declaration byte-for-byte: `init(untyped:)` and `untyped` remain
-// the Foundation boundary and are untouched.
+// An EXTENSION in its own file, so `JSONValue.swift` keeps every existing
+// declaration byte-for-byte: `init(untyped:)` and `untyped` are untouched.
 
 extension JSONValue: Codable {
 
