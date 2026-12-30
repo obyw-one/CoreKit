@@ -17,8 +17,8 @@ public enum RepositoryError: Error, Sendable, Equatable {
 
 // MARK: - InMemoryRepository
 
-/// The fleet's ONE in-memory `RepositoryProtocol` conformer (2026-08-07,
-/// shikki PR #1533 review): every plugin that needs a dictionary-backed
+/// The fleet's ONE in-memory `RepositoryProtocol` conformer: every consumer
+/// that needs a dictionary-backed
 /// store — test doubles, session-scoped caches, staging buffers — consumes
 /// this instead of hand-rolling the same `[ID: Model]` + insertion-order
 /// bookkeeping again.
@@ -30,8 +30,7 @@ public enum RepositoryError: Error, Sendable, Equatable {
 ///     lists entries in the order they first appeared).
 ///   * `get`/`delete` throw `RepositoryError.notFound` on a miss.
 public actor InMemoryRepository<ID: Hashable & Sendable, ModelType: Codable & Sendable>:
-    RepositoryProtocol
-{
+    RepositoryProtocol {
     private var storage: [ID: ModelType] = [:]
     private var insertionOrder: [ID] = []
     /// Total `save` calls accepted, ignoring upsert collapse. Lets an

@@ -5,12 +5,7 @@ import Foundation
 /// Minimal `Sendable` JSON leaf value — the typed alternative to passing
 /// `[String: Any]` across concurrency or API boundaries, where it defeats
 /// `Sendable` and hides schema drift behind unchecked casts.
-///
-/// Extracted from shikki's `PlanRepository` (PR #1505 review: "this one is
-/// supposed to be generic — extract it into our SPM"). CoreKit is the home
-/// rather than NetKit because CoreKit already owns the JSON helper family
-/// (`prettyJson`, `Dictionary.decode`, the PocketBase date strategy) and is
-/// a dependency of NetKit, so both fleets see one definition.
+
 ///
 /// Note: some third-party SDKs (e.g. SwiftMCPCore) ship their own
 /// `JSONValue`; in files importing both, qualify as `CoreKit.JSONValue`.

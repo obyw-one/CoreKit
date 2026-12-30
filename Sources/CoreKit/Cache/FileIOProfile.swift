@@ -2,9 +2,6 @@
 //  FileIOProfile.swift
 //  CoreKit
 //
-//  Created 2026-10-16 — upstream addition for shikki resource-layer W0
-//  (decision 913790a1).
-//
 
 import Foundation
 

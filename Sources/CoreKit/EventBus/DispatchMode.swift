@@ -2,12 +2,6 @@
 //  DispatchMode.swift
 //  CoreKit
 //
-//  Moved down from ShikkiPluginAPI (DI/EventBus) on 2026-11-15 by operator
-//  ruling: the fleet's Combine replacement belongs in the lowest layer, so
-//  CoreKit consumers can reach it without inverting the dependency direction.
-//  Name unchanged by standing ruling (memory rule
-//  `eventbusproviding-is-the-linux-combine-replacement-seed-keep-rename-first-consumer`).
-//
 //  BR-DI-12 (dispatch-mode-is-contract): an event's dispatch semantics are
 //  part of the EVENT CONTRACT — declared per publish — not an implementation
 //  detail. A bus that cannot honour a mode MUST throw, never silently

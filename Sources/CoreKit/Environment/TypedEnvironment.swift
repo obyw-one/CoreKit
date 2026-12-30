@@ -5,7 +5,7 @@ import Foundation
 /// A declared environment variable name. Every kit and app lists the
 /// variables it reads as one `String`-backed enum conforming to this
 /// protocol (BackendKit's `PostgresEnvKey`, a test target's live-test
-/// switch, shikki's `ShikkiEnvKey` once spec 9d2f6b8e lands) so that:
+/// switch, an application's own) so that:
 ///
 /// - the set of names a module reads is enumerable (`allCases`) for a
 ///   doctor / env-surface audit,
@@ -51,7 +51,7 @@ public struct TypedEnvironment: Sendable, Equatable {
     }
 
     /// The value for `prefix + key.rawValue` — the shape a kit uses when a
-    /// consumer scopes the kit's keys (`SHIKKI_DB_` + `HOST`). The prefix is
+    /// consumer scopes the kit's keys (`MYAPP_DB_` + `HOST`). The prefix is
     /// data the consumer chose; the suffix stays a declared key.
     public subscript(_ key: some EnvironmentKey, prefix prefix: String) -> String? {
         value(named: prefix + key.rawValue)

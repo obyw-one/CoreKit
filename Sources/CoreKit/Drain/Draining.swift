@@ -2,13 +2,10 @@ import Foundation
 
 // MARK: - Draining
 
-/// The one drain seam — extracted 2026-08-07 after eleven bespoke drainers
-/// grew in shikki alone (BacklogDrainer ×5 variants, ValidatedSpec ×2,
-/// Memory ×2, KagamiHistory, BootDrainer), each re-implementing the same
-/// scan → process → checkpoint loop with its own tick, backoff, and
-/// corrupt-item story. Challenge 1f2d74f7 ratified the seam at the
-/// FULL-DRAINER level (a DB/file client stays an injected dependency of the
-/// conformer, never part of this surface).
+/// The one drain seam: a scan → process → checkpoint loop with one tick,
+/// one backoff and one corrupt-item story, at the FULL-DRAINER level (a DB
+/// or file client stays an injected dependency of the conformer, never part
+/// of this surface).
 ///
 /// SCOPE — deliberate exclusions (challenge verdict, accepted):
 ///   * JetStream/NATS-consumer drainers are NOT `Draining`. Their

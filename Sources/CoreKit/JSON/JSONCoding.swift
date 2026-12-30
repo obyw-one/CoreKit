@@ -5,13 +5,6 @@
 //  ONE JSON codec for the fleet, registered in the DI container and injected
 //  at init — never a `JSONEncoder()` built at a call site.
 //
-//  Graduated from shikki-plugin-api (`ShikkiPluginAPI/DI/Codec/JSONCoding.swift`)
-//  the same way `PathSeparator` and `EventBusProviding` did: CoreKit is the one
-//  layer every kit can reach, and a rendering or design kit has no reason to
-//  depend on the shikki plugin API to encode JSON. Operator, 2026-11-26: "One
-//  SSoT, we plan to have DI Container from CoreKit with a Decoder / Encoder
-//  injected in Constructor to have one implementation".
-//
 //  Why a protocol and not a shared `JSONEncoder`: the encoder is a class with
 //  mutable configuration, so handing one around invites a caller to mutate
 //  shared state. `JSONCoding` hands over the two operations and nothing else.
@@ -58,7 +51,7 @@ public struct JSONCodec: JSONCoding {
         /// codec under ``JSONCodec/cacheSlot``.
         case numericDates
         /// ISO 8601 dates, `prettyPrinted` and `sortedKeys`, slashes escaped: the `cat`/`jq`-able shape
-        /// of a typed file store (the `.shikki-unit.json` contract). Differs from ``pretty`` only by the
+        /// of a typed file store. Differs from ``pretty`` only by the
         /// escaped slashes, which existing files already carry.
         case humanReadable
         /// ``numericDates`` + `sortedKeys`: the bytes a signature was taken over before

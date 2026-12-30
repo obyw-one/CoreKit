@@ -5,9 +5,7 @@ import Foundation
 /// The generic Repository base — the abstract layer under every concrete
 /// store, whatever its backend (file cache, network, Postgres, CLI shell).
 ///
-/// Extracted 2026-08-02 (shikki PR #1505 review): shikki needed a
-/// plans-table repository and, finding no base protocol here, re-implemented
-/// the layer locally. The gaps this closes over `CacheRepositoryProtocol`:
+/// The gaps this closes over `CacheRepositoryProtocol`:
 ///
 ///   * **Generic ID** — `CacheRepositoryProtocol` locks the key to `String`;
 ///     a Postgres- or API-backed store may key by `UUID`, `Int`, or a

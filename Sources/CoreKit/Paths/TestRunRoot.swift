@@ -33,7 +33,7 @@ public struct TestRunRoot: Sendable, Equatable {
     public let target: PathSegment
 
     /// - Parameters:
-    ///   - base: the root the test tree sits under (for shikki, its home).
+    ///   - base: the root the test tree sits under — the application's own.
     ///   - branch: the branch name; slugged, as it is only a grouping segment.
     ///   - correlationID: the dispatch correlation id; validated, never slugged,
     ///     because it is the identity a reaper matches against @db state.

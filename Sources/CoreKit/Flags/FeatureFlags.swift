@@ -175,8 +175,8 @@ public struct FeatureFlags<Key: FeatureFlagKey>: Sendable, Equatable {
 
 /// The DI slot a component asks for a flag by name (BR-RP-13).
 ///
-/// Async so a resolver whose state is an actor (shikki's flag registry, with
-/// its tier gate) can conform; a synchronous value type satisfies the
+/// Async so a resolver whose state is an actor (a registry with a tier gate,
+/// say) can conform; a synchronous value type satisfies the
 /// requirement unchanged. Never throws: an unknown flag is a VALUE
 /// (``FlagResolution/unavailable(_:)``), not an error and not a placeholder.
 public protocol FeatureFlagResolving: Sendable {

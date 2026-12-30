@@ -76,10 +76,8 @@ public enum InvalidateTime: Codable, Sendable {
 ///   `delete` semantics are identical to `.container`; TTL is honored via
 ///   the file's mtime for `.inTime`. Pair with `InvalidateTime.never` when
 ///   the file is meant to be the canonical typed store for a domain value
-///   (the shikki-side consolidation sweep uses this for
-///   `UnitProvenanceStore`, `PrePrBallotCache`, and every
-///   `JSONEncoder`-to-file sibling — one typed file store instead of N
-///   ad-hoc `JSONEncoder().encode → try Data.write` patterns).
+///   (one typed file store, instead of an ad-hoc
+///   `JSONEncoder().encode → try Data.write` at each call site).
 public enum EnvelopeMode: Sendable, Equatable {
     case container
     case raw
@@ -99,15 +97,15 @@ public enum EnvelopeMode: Sendable, Equatable {
 /// The historical shape (`<name>-<id>.cache`) stays the default — every
 /// existing call site keeps its bytes on disk. The other cases exist for
 /// stores whose filename is a CONTRACT (consumers `cat`/`ls` them, other
-/// tools glob them): shikki's `.shikki-unit.json` worktree manifests,
-/// `pr-<n>.dossier.json` caches, `pr-<n>-<sha>.md` ballots.
+/// tools glob them): `.unit.json` manifests, `pr-<n>.dossier.json` caches,
+/// `pr-<n>-<sha>.md` ballots.
 public enum FileNaming: Sendable {
     /// Historical `"<name>-<id>.cache"` — the default, back-compat by
     /// construction.
     case legacy
     /// The `id` IS the filename, with an optional extension appended:
     /// `.bareId(ext: "json")` + id `"pr-7.dossier"` → `pr-7.dossier.json`;
-    /// `.bareId()` + id `".shikki-unit.json"` → `.shikki-unit.json`.
+    /// `.bareId()` + id `".unit.json"` → `.unit.json`.
     case bareId(ext: String? = nil)
     /// Full control — `(name, id) -> filename`. The closure must be pure
     /// and total; the same `(name, id)` must always yield the same filename

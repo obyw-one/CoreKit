@@ -167,12 +167,8 @@ public enum DI {
     /// task, gets the container that is already there. `reset()` arms it
     /// again.
     ///
-    /// Why it lives here (shikki#1784 review, 2026-10-10): a process whose
-    /// entry point never composed the container — a test bundle, a plugin
-    /// host, a CLI preflight — must not crash on its first `require`, and two
-    /// tasks racing on that first use must not build two containers. WHICH
-    /// assemblies and WHICH environment stay the app's knowledge (it passes
-    /// them); only the once-mechanism is the kit's.
+    /// WHICH assemblies and WHICH environment stay the caller's knowledge — it
+    /// passes them; only the once-mechanism is the kit's.
     ///
     /// - Parameters:
     ///   - environment: the environment to configure with when nothing is configured yet

@@ -19,8 +19,8 @@
 //
 //  The fleet floor is macOS 14 / iOS 17. `Mutex` is ABOVE it; the unfair-lock
 //  wrapper is BELOW it. Using `Mutex` directly would have forced every package
-//  that declares iOS to iOS 18 — CoreKit, NetKit, AIKit, shikki-plugin-api and
-//  shikki-client — for a primitive we can already have. `OSAllocatedUnfairLock`'s
+//  that declares iOS to iOS 18 for a primitive we can already have.
+//  `OSAllocatedUnfairLock`'s
 //  plain `withLock` carries no `@available` of its own; only the `flags:`
 //  overloads need macOS 15.
 //

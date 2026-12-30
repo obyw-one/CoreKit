@@ -2,10 +2,9 @@
 //  EnvKeyProviding.swift
 //  CoreKit
 //
-//  Graduated from shikki-plugin-api (spec d3f8a1b2, BR-RP-12). The PROTOCOL is
-//  fleet-wide and lives with the other resolution primitives; each project's
-//  CONCRETE key enum (shikki's `PluginAPIEnvKey`, a kit's `PostgresEnvKey`)
-//  stays in that project — the identical two-layer split as the path layer.
+//  The PROTOCOL is fleet-wide and lives with the other resolution primitives;
+//  each project's CONCRETE key enum (a kit's `PostgresEnvKey`, an app's own)
+//  stays in that project — the same two-layer split as the path layer.
 //
 
 import Foundation

@@ -106,8 +106,8 @@ public struct CacheConformanceHarness: Sendable {
 /// Each ``Check`` returns the violations it found — an empty array is a pass —
 /// so a consumer's test is `#expect(await run(check, on: harness).isEmpty)` and
 /// a failure names the backing, the check and the observed behaviour. Nothing
-/// here imports a test framework: BackendKit, NetKit and shikki run the SAME
-/// suite over their own backings from their own test targets.
+/// here imports a test framework: every consumer runs the SAME suite over its
+/// own backings from its own test target.
 public enum CacheRepositoryConformance {
 
     public enum Check: String, CaseIterable, Sendable, CustomStringConvertible {

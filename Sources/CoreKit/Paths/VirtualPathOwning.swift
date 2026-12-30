@@ -3,9 +3,8 @@
 //  CoreKit
 //
 //  The contract a typed document, datum or resource conforms to so that IT
-//  declares where it lives — and nobody else restates it. A redesign of the
-//  `ShikkiResourceFile` / `ShikkiPathResolving` shape that preceded it, not a
-//  lift of it: the owner declares its placement, the resolver is generic.
+//  declares where it lives — and nobody else restates it: the owner declares
+//  its placement, the resolver is generic.
 //
 
 import Foundation

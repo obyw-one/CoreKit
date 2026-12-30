@@ -5,8 +5,7 @@ import Foundation
 /// The ONE way a test writes a temporary tree: under the package's own
 /// `.tests/` directory (git-ignored), namespaced by a per-process `runID`
 /// so two kagami runs never share a directory, and swept only through a
-/// sentinel-guarded remove. Replaces `NSTemporaryDirectory()` fixtures
-/// (BackendKit #2 review: "even not in our shikki root test folder!").
+/// sentinel-guarded remove, in place of `NSTemporaryDirectory()` fixtures.
 ///
 /// This is the seed of spec one-path-resolution-ssot W1a — `TestSandbox`
 /// and `CountedDepthWalkRatchet` land there on top of this type; the API

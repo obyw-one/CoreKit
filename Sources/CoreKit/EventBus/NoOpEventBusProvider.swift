@@ -2,8 +2,6 @@
 //  NoOpEventBusProvider.swift
 //  CoreKit
 //
-//  Moved down from ShikkiPluginAPI on 2026-11-15.
-//
 //  BR-DI-02: every DI slot ships a `NoOp*` peer for tests / disabled
 //            features.
 //  BR-DI-10: silent-fail is documented — this provider drops all events on

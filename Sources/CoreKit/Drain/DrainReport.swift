@@ -51,8 +51,8 @@ public struct DrainQuarantineRecord: Sendable, Codable, Equatable {
 // MARK: - DrainLoopConfig
 
 /// Loop pacing. All values are DEFAULTS a call site may override — never
-/// hardcode policy in a conformer (the shikki governor stays the
-/// concurrency authority above this layer).
+/// hardcode policy in a conformer: the concurrency authority lives above
+/// this layer.
 public struct DrainLoopConfig: Sendable, Equatable {
     /// Sleep between ticks that found work.
     public let tickInterval: TimeInterval

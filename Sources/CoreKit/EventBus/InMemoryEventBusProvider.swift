@@ -2,21 +2,6 @@
 //  InMemoryEventBusProvider.swift
 //  CoreKit
 //
-//  Moved down from ShikkiPluginAPI on 2026-11-15 and converted from
-//  `final class … @unchecked Sendable` + `NSLock` to a plain `actor`.
-//
-//  WHY THE CONVERSION, not a defence of the lock: the lock existed only
-//  because `subscribe` and `intercept` were synchronous protocol
-//  requirements, and an actor cannot be reached without an `await`. The
-//  fleet rule `unchecked-sendable-on-a-recorder-is-a-symptom-make-the-callback-async`
-//  gives the ladder — return the value, else async protocol -> actor, else
-//  shared double — and `Synchronization.Mutex` is unavailable at CoreKit's
-//  macOS 14 floor (it needs macOS 15). So the two requirements became
-//  `async` and every line of synchronisation code went away: no `NSLock`,
-//  no `@unchecked Sendable`, no lock-scoped helper layer, no hand-written
-//  snapshot to avoid a torn read. The compiler now proves what the comment
-//  used to assert.
-//
 //  State is actor-isolated, indexed by topic, and filtered by event type at
 //  publish time via `ObjectIdentifier(E.self)`. Subscribers unregister when
 //  their `AsyncStream` terminates; interceptors unregister when their

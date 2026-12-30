@@ -2,9 +2,7 @@
 //  FlagValue.swift
 //  CoreKit
 //
-//  Graduated from shikki-plugin-api's `ScopedFlagsCapability` (spec d3f8a1b2,
-//  BR-RP-13): the resolved value of a feature flag, identical on the wire, so
-//  the plugin-grant projection keeps its bytes and loses its private copy.
+//  The resolved value of a feature flag (BR-RP-13).
 //
 
 import Foundation

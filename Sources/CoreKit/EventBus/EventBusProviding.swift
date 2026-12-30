@@ -2,9 +2,6 @@
 //  EventBusProviding.swift
 //  CoreKit
 //
-//  Moved down from ShikkiPluginAPI (DI/EventBus) on 2026-11-15 by operator
-//  ruling. The name does not change.
-//
 //  BR-DI-01: zero-dep — Foundation only, so the contract builds for every
 //            target CoreKit supports, Linux included.
 //  BR-DI-03: Sendable protocol.
@@ -17,17 +14,8 @@
 //  BR-DI-12 (dispatch-mode-is-contract): a bus that cannot honour a mode
 //            MUST throw — never silently degrade to `.emit`.
 //
-//  CHANGED IN THE MOVE — `subscribe` and `intercept` are now `async`.
-//  In ShikkiPluginAPI both were synchronous, which is the only reason
-//  ``InMemoryEventBusProvider`` was a `final class … @unchecked Sendable`
-//  with an `NSLock`: an actor cannot be reached without an `await`. Per the
-//  fleet rule `unchecked-sendable-on-a-recorder-is-a-symptom-make-the-callback-async`
-//  the ladder is "return the value, else async protocol -> actor, else shared
-//  double", and `Synchronization.Mutex` is not an option here because it needs
-//  macOS 15 while CoreKit's floor is macOS 14. Making the two requirements
-//  `async` turns the provider into a plain `actor` with no synchronisation
-//  code and no `@unchecked` anywhere. Measured at the time of the move: ZERO
-//  consumers fleet-wide, so the signature change breaks nothing.
+//  `subscribe` and `intercept` are `async` so a conformer can be a plain
+//  actor: an actor cannot be reached without an `await`.
 //
 
 import Foundation
@@ -89,7 +77,7 @@ public struct DisposerToken: Sendable {
 /// This is the SHAPE. Implementations live either here
 /// (``InMemoryEventBusProvider`` / ``NoOpEventBusProvider``) or in
 /// downstream packages that can bring heavier dependencies (a NATS-backed
-/// bus in ShikkiCore, for example).
+/// bus in a downstream package, for example).
 ///
 /// - Important: NATS is NATS and is never called an event bus. This slot is
 ///   the in-process bus; the distributed bus is a transport and has its own

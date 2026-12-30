@@ -5,9 +5,6 @@ import Foundation
 /// A stable, value-type priority queue: entries dequeue in ascending `Key`
 /// order, and entries whose keys compare equal dequeue in ARRIVAL order.
 ///
-/// Extracted from shikki (#1529 review): `ReportPriorityQueue` and the
-/// validated-spec drainer's `DispatchOrderKey` ordering both re-implemented
-/// the same "Comparable key + stable FIFO within equal keys" mechanics.
 /// The KEY stays domain-owned (each consumer defines its own `Comparable`
 /// ordering key — rank/enqueuedAt/tie-breaker or whatever its domain
 /// needs); the QUEUE mechanics live here, once.
