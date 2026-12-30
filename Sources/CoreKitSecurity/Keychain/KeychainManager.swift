@@ -25,79 +25,48 @@ public protocol KeychainManagerProtocol: Sendable {
 }
 
 /// Thin wrapper around the Security framework keychain APIs.
+///
+/// Every item this manager writes carries one accessibility class, fixed at
+/// construction. The default, ``KeychainAccessibility/whenUnlockedThisDeviceOnly``,
+/// is the right answer for a credential a person types in. Pass
+/// ``KeychainAccessibility/afterFirstUnlock`` for a key something has to use
+/// while the device is locked, such as a signing key a background task reaches
+/// for.
 nonisolated public struct KeychainManager: KeychainManagerProtocol, Sendable {
 
-    private let service: String
-    private let accessGroup: String?
+    /// The class every item this manager writes is stored under.
+    let accessibility: KeychainAccessibility
+    private let query: KeychainQuery
 
-    public init(service: String = AppIdentity.bundleId, accessGroup: String? = nil) {
-        self.service = service
-        self.accessGroup = accessGroup
+    public init(
+        service: String = AppIdentity.bundleId,
+        accessGroup: String? = nil,
+        accessibility: KeychainAccessibility = .whenUnlockedThisDeviceOnly
+    ) {
+        self.accessibility = accessibility
+        query = KeychainQuery(service: service, accessGroup: accessGroup)
     }
 
     public func save(_ value: String, for key: String) throws {
-        guard let valueData = value.data(using: .utf8) else {
-            throw KeychainError.saveFailed
-        }
-
-        var query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: key,
-            kSecValueData as String: valueData,
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-        ]
-
-        if let accessGroup {
-            query[kSecAttrAccessGroup as String] = accessGroup
-        }
-
-        // Delete existing item if it exists
-        SecItemDelete(query as CFDictionary)
-
-        // Add new item
-        let status = SecItemAdd(query as CFDictionary, nil)
-        guard status == errSecSuccess else {
+        let item = query.add(Data(value.utf8), for: key, accessibility: accessibility)
+        SecItemDelete(query.remove(key))
+        guard SecItemAdd(item, nil) == errSecSuccess else {
             throw KeychainError.saveFailed
         }
     }
 
     public func get(_ key: String) -> String? {
-        var query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: key,
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne,
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-        ]
-
-        if let accessGroup {
-            query[kSecAttrAccessGroup as String] = accessGroup
-        }
-
         var result: AnyObject?
-        let status = SecItemCopyMatching(query as CFDictionary, &result)
-
-        guard status == errSecSuccess, let data = result as? Data else {
+        guard SecItemCopyMatching(query.lookup(key), &result) == errSecSuccess,
+              let data = result as? Data
+        else {
             return nil
         }
-
-        return String(data: data, encoding: .utf8)
+        return String(bytes: data, encoding: .utf8)
     }
 
     public func delete(_ key: String) throws {
-        var query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: key,
-        ]
-
-        if let accessGroup {
-            query[kSecAttrAccessGroup as String] = accessGroup
-        }
-
-        let status = SecItemDelete(query as CFDictionary)
+        let status = SecItemDelete(query.remove(key))
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw KeychainError.deleteFailed
         }

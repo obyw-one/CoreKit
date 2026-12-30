@@ -60,6 +60,21 @@ struct KeychainManagerTests {
         #expect(await keychain.count == 1)
     }
 
+    // MARK: - Accessibility
+
+    @Test("The default accessibility is unchanged for callers that do not ask")
+    func defaultAccessibility() {
+        #expect(KeychainManager().accessibility == .whenUnlockedThisDeviceOnly)
+        #expect(!KeychainManager().accessibility.readableWhileLocked)
+    }
+
+    @Test("A caller that needs a key while the device is locked can ask for it")
+    func lockedReadableAccessibility() {
+        let signing = KeychainManager(accessibility: .afterFirstUnlock)
+        #expect(signing.accessibility == .afterFirstUnlock)
+        #expect(signing.accessibility.readableWhileLocked)
+    }
+
     @Test("Reset clears all items")
     func reset() async throws {
         try await keychain.save("a", for: "k1")
