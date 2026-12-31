@@ -1,0 +1,64 @@
+//
+//  TOMLCodingError.swift
+//  CoreKit
+//
+
+import Foundation
+
+// MARK: - TOMLCodingError
+
+/// What a TOML decode or encode refused, in CoreKit's own vocabulary.
+///
+/// No backing-library error type crosses the facade, so a caller's `catch`
+/// survives a change of backing.
+///
+/// - Note: a key path is rendered dot-separated, with array indices in
+///   brackets: `providers[2].request_timeout`.
+public enum TOMLCodingError: Error, Equatable, Sendable {
+
+    /// The document is not TOML, at a position the operator can go to.
+    case syntax(line: Int, column: Int, message: String)
+
+    /// A value was present but of another type.
+    case typeMismatch(keyPath: String, expected: String, found: String)
+
+    /// A required key is absent.
+    case keyNotFound(keyPath: String)
+
+    /// A key is present and holds no value of the required type.
+    case valueNotFound(keyPath: String, type: String)
+
+    /// The document is larger than the configured limit allows.
+    case limitExceeded(message: String)
+
+    /// The document was refused for a reason the backing does not classify
+    /// further, including a nesting, array or table limit.
+    case malformed(message: String)
+
+    /// A value cannot be written as TOML.
+    case notEncodable(keyPath: String, message: String)
+}
+
+// MARK: CustomStringConvertible
+
+extension TOMLCodingError: CustomStringConvertible {
+
+    public var description: String {
+        switch self {
+        case .syntax(let line, let column, let message):
+            "TOML syntax error at \(line):\(column): \(message)"
+        case .typeMismatch(let keyPath, let expected, let found):
+            "\(keyPath) is \(found) where \(expected) was required"
+        case .keyNotFound(let keyPath):
+            "\(keyPath) is missing"
+        case .valueNotFound(let keyPath, let type):
+            "\(keyPath) holds no \(type)"
+        case .limitExceeded(let message):
+            message
+        case .malformed(let message):
+            message
+        case .notEncodable(let keyPath, let message):
+            "\(keyPath) cannot be written as TOML: \(message)"
+        }
+    }
+}
