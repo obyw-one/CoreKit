@@ -64,7 +64,7 @@ private struct SpyBacking: TOMLBacking {
             $0.decodeOptions = options
             $0.userInfoKeys = userInfo.keys.map(\.rawValue)
         }
-        throw TOMLCodingError.malformed(message: "spy")
+        throw TOMLCodingError.malformed(keyPath: "", message: "spy")
     }
 
     func encode(_ value: some Encodable, options: TOMLEncodingOptions) throws -> String {
@@ -342,5 +342,78 @@ struct TOMLCoderTests {
         let ok = TOMLNode.table(["rows": .array([.scalar, .scalar]), "name": .string("ok")])
         let sut = Self.permissive(ok, TOMLDecodingLimits())
         #expect(Self.refusal(sut) == nil)
+    }
+}
+
+// MARK: - The key path survives every refusal
+
+/// A document whose value is well-typed but rejected by the type's own `init(from:)`.
+///
+/// `DecodingError.dataCorruptedError` is how a hand-written initialiser says "this parses, and it is
+/// still wrong" — a port out of range, an enum spelling nothing matches. It is the case a validator
+/// reaches for most, which is exactly why losing its key path matters.
+private struct PortRow: Decodable {
+    let port: Int
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let raw = try container.decode(Int.self, forKey: .port)
+        guard (1...65535).contains(raw) else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .port, in: container, debugDescription: "not a port number")
+        }
+        port = raw
+    }
+
+    enum CodingKeys: String, CodingKey { case port }
+}
+
+private struct PortDocument: Decodable {
+    let connections: PortRow
+}
+
+@Suite("TOMLCodingError keeps the key path")
+struct TOMLCodingErrorKeyPathTests {
+
+    /// Every refusal names the key it is about, `malformed` included.
+    ///
+    /// Three of the four `DecodingError` cases carried `codingPath` across the facade and the fourth
+    /// dropped it, so a `dataCorrupted` refusal said "not a port number" without saying WHICH key. A
+    /// consumer cannot put the path back: it is gone before the error leaves CoreKit.
+    @Test("a dataCorrupted refusal names its key path")
+    func malformedNamesItsKeyPath() throws {
+        let document = """
+            [connections]
+            port = 70000
+            """
+        do {
+            _ = try TOMLCoder().decode(PortDocument.self, from: document)
+            Issue.record("a port of 70000 decoded")
+        } catch let error as TOMLCodingError {
+            guard case .malformed(let keyPath, let message) = error else {
+                Issue.record("expected .malformed, got \(error)")
+                return
+            }
+            #expect(keyPath == "connections.port")
+            #expect(message.contains("not a port number"))
+            #expect(
+                "\(error)".contains("connections.port"),
+                "the rendered refusal must name the key too; got: \(error)")
+        }
+    }
+
+    /// The sibling cases already did this; the test pins them so the asymmetry cannot come back.
+    @Test("a typeMismatch refusal names its key path")
+    func typeMismatchNamesItsKeyPath() throws {
+        let document = """
+            [connections]
+            port = "not a number"
+            """
+        do {
+            _ = try TOMLCoder().decode(PortDocument.self, from: document)
+            Issue.record("a string port decoded")
+        } catch let error as TOMLCodingError {
+            #expect("\(error)".contains("connections.port"))
+        }
     }
 }

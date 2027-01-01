@@ -126,9 +126,9 @@ extension TOMLCodingError {
         case .valueNotFound(let type, let codingPath):
             self = .valueNotFound(keyPath: codingPath.keyPath, type: type)
         case .dataCorrupted(let message, let codingPath):
-            self = .malformed(message: codingPath.isEmpty ? message : "\(codingPath.keyPath): \(message)")
+            self = .malformed(keyPath: codingPath.keyPath, message: message)
         case .invalidData(let message):
-            self = .malformed(message: message)
+            self = .malformed(keyPath: "", message: message)
         }
     }
 
@@ -141,9 +141,9 @@ extension TOMLCodingError {
         case .keyNotFound(let key, let context):
             self = .keyNotFound(keyPath: (context.codingPath + [key]).keyPath)
         case .dataCorrupted(let context):
-            self = .malformed(message: context.debugDescription)
+            self = .malformed(keyPath: context.codingPath.keyPath, message: context.debugDescription)
         @unknown default:
-            self = .malformed(message: "\(error)")
+            self = .malformed(keyPath: "", message: "\(error)")
         }
     }
 

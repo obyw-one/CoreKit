@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.28.0 (2027-01-01): every TOML refusal names its key
+
+**Source break, so a minor version under 0.x:** `TOMLCodingError.malformed(message:)` is now
+`malformed(keyPath:message:)`. A caller that constructs it passes `keyPath: ""` when the refusal is
+about the document as a whole; a caller that matches it binds two values. Inside CoreKit the break
+was one line.
+
+### The key path was dropped on exactly one path (spec 3525400d)
+
+`TOMLCodingError` named the key it was about in every case but one. Mapping `DecodingError` into it,
+three of four cases carried `context.codingPath` across and `.dataCorrupted` discarded it:
+
+```swift
+case .dataCorrupted(let context):
+    self = .malformed(message: context.debugDescription)   // codingPath gone
+```
+
+`DecodingError.dataCorruptedError` is what a hand-written `init(from:)` throws for "this parses and
+is still wrong" — a port out of range, an enum spelling nothing matches. So the case that lost the
+path is the one a validator reaches for most, and **a consumer could not put it back**: the path was
+already gone when the error left CoreKit.
+
+Found by migrating ShikkiMCP onto the facade, where a test asserted the refusal *names* `connections
+.db_port` rather than merely that decoding threw. `#expect(throws:)` passed throughout. Every other
+consumer would have inherited the loss in silence.
+
+The message-folding workaround was already present on the `TOMLDecodingError` path and had not
+prevented the loss on the `DecodingError` one — which is the argument for changing the case rather
+than the string: patching a message fixes whichever branch someone remembered.
+
+Both mappings now pass the path, and the rendered description composes `keyPath: message` when the
+path is non-empty. Two tests pin it — one that the structure carries the path, one that the rendering
+does — so a later refactor cannot satisfy one and drop the other.
+
 ## 0.27.0 (2027-01-01): one secure store, on every platform
 
 **Source break, so a minor version under 0.x:** `KeychainManager.save`, `get` and `delete` are now `async`; a caller adds `await`. The only fleet caller is shikki-client (`OrchestratorConfig`), moved by shikki-client#63.
