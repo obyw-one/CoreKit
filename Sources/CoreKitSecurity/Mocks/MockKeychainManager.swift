@@ -5,8 +5,6 @@
 //  Created for testing — in-memory dictionary storage.
 //
 
-#if canImport(Security)
-
 import Foundation
 
 /// In-memory mock of ``KeychainManagerProtocol`` for unit tests.
@@ -46,5 +44,3 @@ public actor MockKeychainManager: KeychainManagerProtocol {
         store.removeAll()
     }
 }
-
-#endif
