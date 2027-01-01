@@ -12,9 +12,9 @@ import Foundation
 /// missing registration throws ``TOMLCodingError/notRegistered(name:)`` at the first encode or
 /// decode instead of picking a default.
 ///
-/// This mirrors ``ResolvedJSONCoding`` deliberately, including the refusal to fall back: a silent
-/// default is how two codecs end up configured differently in one process, which is the failure the
-/// registration exists to prevent.
+/// This mirrors ``ResolvedJSONCoding``. It is the half of the pattern for a slot where a miss must
+/// be a FAILURE; for an ordinary default argument use ``TOMLCoder/resolved()``, where the fleet
+/// codec is the correct answer without registration.
 public struct ResolvedTOMLCoding: TOMLCoding {
 
     /// The registration name, or `nil` for the unnamed fleet codec.
@@ -50,16 +50,4 @@ public struct ResolvedTOMLCoding: TOMLCoding {
             throw TOMLCodingError.notRegistered(name: name)
         }
     }
-}
-
-public extension TOMLCoding where Self == ResolvedTOMLCoding {
-
-    /// The codec the container has registered, resolved at first use.
-    ///
-    /// The default argument of an initialiser that takes a codec:
-    ///
-    /// ```swift
-    /// init(codec: any TOMLCoding = .resolved) { self.codec = codec }
-    /// ```
-    static var resolved: ResolvedTOMLCoding { ResolvedTOMLCoding() }
 }

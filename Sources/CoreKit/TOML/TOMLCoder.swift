@@ -138,12 +138,13 @@ public extension TOMLCoding {
 /// ```swift
 /// struct SettingsStore {
 ///     private let codec: any TOMLCoding
-///     init(codec: any TOMLCoding = .resolved) { self.codec = codec }
+///     init(codec: any TOMLCoding = TOMLCoder.resolved()) { self.codec = codec }
 /// }
 /// ```
 ///
-/// ``ResolvedTOMLCoding`` defers the lookup to first use, so a missing registration is
-/// ``TOMLCodingError/notRegistered(name:)`` rather than a silently different codec.
+/// ``TOMLCoder/resolved()`` is that default argument, exactly as ``JSONCodec/resolved()`` is
+/// for JSON. Where a miss must be a FAILURE rather than the fleet default,
+/// ``ResolvedTOMLCoding`` defers the lookup and throws ``TOMLCodingError/notRegistered(name:)``.
 ///
 /// - Note: a type's own error travels out unchanged. Only the backing's errors
 ///   become ``TOMLCodingError``, so a caller whose model throws its own typed
@@ -251,4 +252,18 @@ public extension TOMLCoding where Self == TOMLCoder {
 
     /// `coder: .standard` at a call site that takes any ``TOMLCoding``.
     static var standard: TOMLCoder { TOMLCoder() }
+
+    /// The registered codec, or the fleet default — the default argument of
+    /// every initialiser that takes a codec:
+    ///
+    /// ```swift
+    /// init(codec: any TOMLCoding = TOMLCoder.resolved()) { self.codec = codec }
+    /// ```
+    ///
+    /// `resolveOptional` rather than `resolve`: a default argument cannot
+    /// throw, and an unregistered codec is not a defect — unlike the event
+    /// bus, there IS a correct answer without registration, and it is this one.
+    static func resolved() -> any TOMLCoding {
+        Container.default.resolveOptional((any TOMLCoding).self) ?? TOMLCoder()
+    }
 }

@@ -40,16 +40,30 @@ struct CoreKitTOMLCodecAssemblyTests {
         #expect(try container.resolve((any TOMLCoding).self) is TOMLCoder)
     }
 
-    @Test("a missing registration is a named error, not a default codec")
-    func missingRegistrationIsNamed() throws {
+    /// The two halves of the pattern, asserted against each other: `TOMLCoder.resolved()`
+    /// ANSWERS with the fleet codec when nothing is registered, because a codec is pure and
+    /// there is a correct answer without registration; `ResolvedTOMLCoding` REFUSES, for a
+    /// slot where a miss is a defect. Mirrors `JSONCodec.resolved()` and `ResolvedJSONCoding`.
+    @Test("resolved() falls back to the fleet codec; the named-slot resolver refuses instead")
+    func resolvedFallsBackAndTheSlotResolverRefuses() throws {
         let empty = Container(name: "TOMLCodecAssemblyTests.empty")
-        let resolved = ResolvedTOMLCoding(container: empty)
         do {
-            _ = try resolved.encode(Row(id: "a", port: 1))
-            Issue.record("an unregistered codec encoded")
+            _ = try ResolvedTOMLCoding(container: empty).encode(Row(id: "a", port: 1))
+            Issue.record("an unregistered named slot encoded")
         } catch let error as TOMLCodingError {
             #expect(error == .notRegistered(name: nil))
         }
+
+        let text = try TOMLCoder.resolved().encode(Row(id: "a", port: 1))
+        #expect(try TOMLCoder.resolved().decode(Row.self, from: text) == Row(id: "a", port: 1))
+    }
+
+    @Test("resolved() prefers the REGISTERED codec over the fallback")
+    func resolvedPrefersTheRegistration() throws {
+        let container = Container(name: "TOMLCodecAssemblyTests.preferred")
+        CoreKitTOMLCodecAssembly().assemble(container: container, environment: .production)
+        #expect(try container.resolve((any TOMLCoding).self) is TOMLCoder)
+        #expect(TOMLCoder.resolved() is TOMLCoder)
     }
 
     @Test("the resolver reads the container at every use, so a later registration is picked up")

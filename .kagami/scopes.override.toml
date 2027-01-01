@@ -374,6 +374,6 @@ test_target_name = "CoreKitTOMLTests"
 package_path = "."
 type_patterns = ["TOMLBackingProbeTests", "TOMLCoderTests", "CoreKitTOMLCodecAssemblyTests"]
 test_file_patterns = ["**/CoreKitTOMLTests/**.swift"]
-expected_test_min = 36
+expected_test_min = 37
 timeout_seconds = 300
 description = "TOML facade + backing probe: consumer shapes, integer seconds, userInfo, numeric-string port, round-trip, and the DI registration. Run: kagami test --scope CoreKitTOML"
