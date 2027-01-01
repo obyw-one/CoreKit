@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.26.0 (2027-01-01): one TOML facade, and a sync plane with no clock
+
+Additive: nothing public is removed or renamed.
+
+### TOML (#82)
+
+- `TOMLCoder` behind `any TOMLCoding`, the TOML twin of `JSONCodec`: registered in the container by `CoreKitTOMLCodecAssembly`, resolved with `TOMLCoder.resolved()`, which falls back to a default coder when nothing is registered.
+- Backed by `mattt/swift-toml` (MIT), because it builds for static Linux (musl) on both arches and `TOMLKit` cannot. Date and key strategies, decoding limits (including `maxStringLength`) and `userInfo` are part of the facade.
+- Consumers read and write TOML through this facade only; shi-archi 0.6.0 adds `toml_library_outside_corekit` to keep it that way.
+
+### Sync (#74)
+
+- `Sync/`: a durable outbox (an entry is marked draining before the send, so a crash mid-send re-sends the same id), entity types that each declare their merge class, and an N-replica merge where a losing write is kept as superseded, not dropped.
+- No clock, SwiftData, AppKit, UIKit, CoreData or Combine in `Sync/` or `Reconcile/`; the order key is plain values.
+
+### Docs (#79)
+
+- `WorkEndReason` is documented as read together with `endStatus`, never alone.
+
 ## 0.25.0 (2026-12-25): five deprecated symbols removed
 
 **Breaking for anyone still calling them** — but every fleet consumer was checked
