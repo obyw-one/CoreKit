@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.27.0 (2027-01-01): one secure store, on every platform
+
+**Source break, so a minor version under 0.x:** `KeychainManager.save`, `get` and `delete` are now `async`; a caller adds `await`. The only fleet caller is shikki-client (`OrchestratorConfig`), moved by shikki-client#63.
+
+### Secure store (#81, spec 5293c07b)
+
+- `SecureStore`: one protocol for "store this secret on this device", with typed `SecureStoreError`. `AppleSecureStore` (keychain) and `SystemdCredsSecureStore` (Linux, systemd-creds) implement it; `MockSecureStore` records every operation for tests. A platform without a driver reports `SecureStoreUnavailable` instead of failing silently.
+- `KeychainManager(service:accessGroup:accessibility:)` takes a `KeychainAccessibility` class. The default, `.whenUnlockedThisDeviceOnly`, is what it wrote before.
+- Fixed: `get()` searched with `kSecAttrAccessible`, so an item saved under any other class read back as missing.
+- Queries are built by `KeychainQuery` and tested without touching the real keychain.
+
 ## 0.26.0 (2027-01-01): one TOML facade, and a sync plane with no clock
 
 Additive: nothing public is removed or renamed.

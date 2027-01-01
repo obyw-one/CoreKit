@@ -5,8 +5,6 @@
 //  Extracted from WabiSabi — Created by Jeoffrey Thirot on 17/02/2026.
 //
 
-#if canImport(Security)
-
 import CoreKit
 import Foundation
 
@@ -50,6 +48,20 @@ nonisolated public struct AuthPersistenceManager<User: Codable & Sendable>: Auth
         self.cacheRepository = cacheRepository
     }
 
+    /// - Parameter secureStore: where the tokens go. The typed route: a caller
+    ///   on a platform Apple's Keychain does not serve supplies its own driver
+    ///   and the session survives there.
+    nonisolated public init(
+        secureStore: any SecureStore,
+        service: String = AppIdentity.bundleId,
+        cacheRepository: CacheRepository<User>
+    ) {
+        self.init(
+            keychainManager: KeychainManager(store: secureStore, service: service),
+            cacheRepository: cacheRepository
+        )
+    }
+
     public func saveTokens(accessToken: String, refreshToken: String) async throws {
         try await keychainManager.save(accessToken, for: accessTokenKey)
         try await keychainManager.save(refreshToken, for: refreshTokenKey)
@@ -91,5 +103,3 @@ nonisolated public struct AuthPersistenceManager<User: Codable & Sendable>: Auth
         try clearUser()
     }
 }
-
-#endif

@@ -3,8 +3,6 @@
 //  CoreKitSecurityTests
 //
 
-#if canImport(Security)
-
 import CoreKit
 import CoreKitTestSupport
 import Foundation
@@ -86,6 +84,28 @@ struct AuthPersistenceManagerTests {
             cacheRepository: CacheRepository<TestUser>("user", invalidateTime: .never, baseDirectory: directory))
     }
 
+    @Test("A session persists with no Security framework in reach")
+    func aSessionPersistsWithoutTheSecurityFramework() async throws {
+        let directory = try TestScratch.forPackage().makeScratchDir(scope: "auth-persistence-linux")
+        let manager = AuthPersistenceManager<TestUser>(
+            secureStore: MockSecureStore(),
+            service: "example.test",
+            cacheRepository: CacheRepository<TestUser>("user", invalidateTime: .never, baseDirectory: directory)
+        )
+
+        try await manager.saveTokens(accessToken: "access", refreshToken: "refresh")
+        let tokens = await manager.getTokens()
+
+        #expect(tokens.accessToken == "access")
+        #expect(tokens.refreshToken == "refresh")
+
+        try await manager.clearTokens()
+        let cleared = await manager.getTokens()
+
+        #expect(cleared.accessToken == nil)
+        #expect(cleared.refreshToken == nil)
+    }
+
     @Test("AuthPersistenceManager round-trips the user through its cache repository")
     func realManagerUser() async throws {
         let manager = try Self.realManager(keychain: MockKeychainManager())
@@ -117,5 +137,3 @@ struct AuthPersistenceManagerTests {
         #expect(tokens.refreshToken == nil)
     }
 }
-
-#endif
