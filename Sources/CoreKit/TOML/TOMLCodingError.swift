@@ -35,9 +35,13 @@ public enum TOMLCodingError: Error, Equatable, Sendable {
     ///   - value: The measured value that exceeded it.
     case limitExceeded(limit: TOMLLimit, value: Int)
 
-    /// The document was refused for a reason the backing does not classify
-    /// further, including a nesting, array or table limit.
-    case malformed(message: String)
+    /// The document was refused for a reason the backing does not classify further.
+    ///
+    /// `keyPath` is empty only when the refusal is about the document as a whole. It exists because
+    /// every sibling case names the key it is about, and this one did not: a `dataCorrupted` refusal
+    /// — what a hand-written `init(from:)` throws for "well-typed and still wrong" — arrived at the
+    /// consumer with its `codingPath` already discarded, and no caller could put it back.
+    case malformed(keyPath: String, message: String)
 
     /// A value cannot be written as TOML.
     case notEncodable(keyPath: String, message: String)
@@ -63,8 +67,8 @@ extension TOMLCodingError: CustomStringConvertible {
             "\(keyPath) holds no \(type)"
         case .limitExceeded(let limit, let value):
             "\(limit.description) reached \(value), over the configured limit"
-        case .malformed(let message):
-            message
+        case .malformed(let keyPath, let message):
+            keyPath.isEmpty ? message : "\(keyPath): \(message)"
         case .notEncodable(let keyPath, let message):
             "\(keyPath) cannot be written as TOML: \(message)"
         case .notRegistered(let name):
