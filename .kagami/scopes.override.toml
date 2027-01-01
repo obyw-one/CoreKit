@@ -364,3 +364,16 @@ test_file_patterns = ["**/CoreKitSyncTests/**/*.swift"]
 expected_test_min = 14
 timeout_seconds = 900
 description = "The intent outbox survives a kill and keeps its corr_id; the entity types join commutatively; Sync/ links no clock so CoreKit's graph cannot grow"
+
+[[scopes]]
+# The TOML backing probe: the shapes and quirks the facade's consumers already
+# depend on, pinned before the facade is written. Own test target so the probe
+# compiles without the whole CoreKitTests tree.
+name = "CoreKitTOML"
+test_target_name = "CoreKitTOMLTests"
+package_path = "."
+type_patterns = ["TOMLBackingProbeTests", "TOMLCoderTests", "CoreKitTOMLCodecAssemblyTests"]
+test_file_patterns = ["**/CoreKitTOMLTests/**.swift"]
+expected_test_min = 37
+timeout_seconds = 300
+description = "TOML facade + backing probe: consumer shapes, integer seconds, userInfo, numeric-string port, round-trip, and the DI registration. Run: kagami test --scope CoreKitTOML"

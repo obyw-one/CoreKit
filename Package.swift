@@ -82,12 +82,14 @@ let package = Package(
         // swift-log — the `SwiftLogLogger` implementation of `LoggingProviding`,
         // on every target (spec c8fa126c BR-L-09).
         .package(url: "https://github.com/apple/swift-log.git", from: "1.5.0"),
+        .package(url: "https://github.com/mattt/swift-toml.git", from: "2.3.1"),
     ],
     targets: [
         .target(
             name: "CoreKit",
             dependencies: [
                 .product(name: "Crypto", package: "swift-crypto"),
+                .product(name: "TOML", package: "swift-toml"),
                 // Spec c8fa126c BR-L-02/BR-L-09: UNCONDITIONAL. It was
                 // conditioned on non-Apple platforms while `AppLog` was a
                 // per-platform typealias; now that `SwiftLogLogger` is a
@@ -125,6 +127,14 @@ let package = Package(
             // Wire fixtures are declared resources: a moved or renamed file is a build error, and
             // `FixtureFile` reads them through `Bundle.module`, not a path into the checkout.
             resources: [.process("Fixtures")],
+            swiftSettings: approachableConcurrency
+        ),
+        .testTarget(
+            name: "CoreKitTOMLTests",
+            dependencies: [
+                "CoreKit",
+                .product(name: "TOML", package: "swift-toml"),
+            ],
             swiftSettings: approachableConcurrency
         ),
         .testTarget(
