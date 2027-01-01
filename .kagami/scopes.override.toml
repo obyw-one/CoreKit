@@ -248,7 +248,7 @@ test_target_name = "CoreKitSecurityTests"
 package_path = "."
 type_patterns = ["KeychainManagerTests", "KeychainManagerShimTests", "KeychainQueryTests", "KeychainAccessibilitySemanticsTests", "SecureStoreTests", "AppleSecureStoreTests", "SystemdCredsSecureStoreTests", "AuthPersistenceManagerTests"]
 test_file_patterns = ["**/CoreKitSecurityTests/**.swift"]
-expected_test_min = 14
+expected_test_min = 65
 timeout_seconds = 300
 description = "Keychain manager + auth persistence, absorbed from SecurityKit. Run: kagami test --scope CoreKitSecurity"
 
