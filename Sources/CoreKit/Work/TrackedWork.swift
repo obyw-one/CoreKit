@@ -65,6 +65,35 @@ public struct WorkRequirement: RawRepresentable, Codable, Sendable, Hashable {
 // MARK: - How it ended
 
 /// Why tracked work stopped.
+///
+/// ## Read this with `endStatus`, never alone
+///
+/// This type answers WHY work stopped. It does NOT answer what the work is
+/// now, and two of its cases invite exactly that misreading: ``cancelled`` and
+/// ``failed`` share their spelling with terminal states in the fleet's
+/// lifecycle vocabulary. A consumer that maps this type straight onto a state
+/// will be right by accident for those two and wrong for the other two.
+///
+/// The rule a consumer must follow is to map the PAIR:
+///
+///     (endReason, endStatus) -> lifecycle state
+///
+/// because neither half determines the answer on its own:
+///
+/// - ``ended`` means the work ran to its own end, which is a SUCCESS or a
+///   FAILURE depending entirely on `endStatus`. The reason alone cannot say.
+/// - ``timedOut`` has no counterpart in the lifecycle vocabulary at all. A
+///   deadline firing is not expressible as a status code either, which is the
+///   case that justifies this type existing.
+///
+/// Mapping the pair is work for whichever layer owns the lifecycle vocabulary
+/// and can see both. This package deliberately cannot: it reports facts, and
+/// a kit here does not know the words a downstream product uses for state.
+///
+/// If a future reviewer judges ``cancelled`` and ``failed`` to be lifecycle in
+/// disguise, the fix is to RENAME them — `stoppedByCaller`, `erroredOut` —
+/// rather than to delete the type, because ``timedOut`` would have nowhere
+/// else to live.
 public enum WorkEndReason: String, Codable, Sendable, Equatable {
     /// It ran to its own end; the entry carries its status.
     case ended
