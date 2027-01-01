@@ -1,5 +1,3 @@
-#if canImport(Security)
-
 import Foundation
 
 /// In-memory mock of ``AuthPersistenceManagerProtocol`` for unit tests.
@@ -51,5 +49,3 @@ public actor MockAuthPersistenceManager<User: Codable & Sendable>: AuthPersisten
         user = nil
     }
 }
-
-#endif
