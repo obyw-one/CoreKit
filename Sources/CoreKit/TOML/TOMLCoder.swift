@@ -131,6 +131,20 @@ public extension TOMLCoding {
 
 /// The fleet's TOML codec.
 ///
+/// Reached through the DI container, like ``JSONCodec``: register
+/// ``CoreKitTOMLCodecAssembly`` at the composition root and take the codec as an
+/// injected dependency rather than constructing one at a call site.
+///
+/// ```swift
+/// struct SettingsStore {
+///     private let codec: any TOMLCoding
+///     init(codec: any TOMLCoding = .resolved) { self.codec = codec }
+/// }
+/// ```
+///
+/// ``ResolvedTOMLCoding`` defers the lookup to first use, so a missing registration is
+/// ``TOMLCodingError/notRegistered(name:)`` rather than a silently different codec.
+///
 /// - Note: a type's own error travels out unchanged. Only the backing's errors
 ///   become ``TOMLCodingError``, so a caller whose model throws its own typed
 ///   error still catches that error and not a wrapper.

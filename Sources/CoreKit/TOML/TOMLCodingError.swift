@@ -41,6 +41,10 @@ public enum TOMLCodingError: Error, Equatable, Sendable {
 
     /// A value cannot be written as TOML.
     case notEncodable(keyPath: String, message: String)
+
+    /// A codec was asked for and none is registered under that name.
+    /// Mirrors ``JSONCodingError/notRegistered(name:)``.
+    case notRegistered(name: String?)
 }
 
 // MARK: CustomStringConvertible
@@ -63,6 +67,8 @@ extension TOMLCodingError: CustomStringConvertible {
             message
         case .notEncodable(let keyPath, let message):
             "\(keyPath) cannot be written as TOML: \(message)"
+        case .notRegistered(let name):
+            "No TOMLCoding is registered\(name.map { " under '\($0)'" } ?? ""). Assemble CoreKitTOMLCodecAssembly, or register the codec, at the composition root."
         }
     }
 }
