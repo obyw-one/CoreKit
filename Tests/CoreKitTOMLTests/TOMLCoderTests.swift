@@ -52,6 +52,7 @@ private struct SpyBacking: TOMLBacking {
     }
 
     let seen = LockedState(Seen())
+    var tree: TOMLNode = .table([:])
 
     func decode<T: Decodable>(
         _ type: T.Type,
@@ -70,6 +71,10 @@ private struct SpyBacking: TOMLBacking {
         seen.withLock { $0.encodeOptions = options }
         return "spy"
     }
+
+    /// A backing that enforces NOTHING: the limit tests prove the facade refuses
+    /// on its own, so a permissive backing cannot widen a limit.
+    func parseTree(_ text: String) throws -> TOMLNode { tree }
 }
 
 // MARK: - TOMLCoderTests
@@ -242,5 +247,100 @@ struct TOMLCoderTests {
     func resolutionSugar() throws {
         let coder: any TOMLCoding = .standard
         #expect(try coder.decode(Row.self, from: "id = \"a\"\nport = 1\n") == Row(id: "a", port: 1))
+    }
+
+    // MARK: - Limits (operator ruling: the FACADE enforces all five, per limit)
+
+    /// Builds a coder over a backing that enforces no limit at all, so only the
+    /// facade's own walk can refuse the document.
+    private static func permissive(
+        _ tree: TOMLNode, _ limits: TOMLDecodingLimits
+    ) -> TOMLCoder {
+        var spy = SpyBacking()
+        spy.tree = tree
+        return TOMLCoder(backing: spy, decoding: TOMLDecodingOptions(limits: limits))
+    }
+
+    private static func refusal(
+        _ coder: TOMLCoder, _ text: String = "x = 1"
+    ) -> TOMLCodingError? {
+        do {
+            try coder.enforceLimits(on: text)
+            return nil
+        } catch let error as TOMLCodingError {
+            return error
+        } catch {
+            return nil
+        }
+    }
+
+    @Test("the facade refuses an oversized document as .inputSize, naming the measured size")
+    func inputSizeIsNamed() throws {
+        let sut = Self.permissive(.table([:]), TOMLDecodingLimits(maxInputSize: 4))
+        guard case .limitExceeded(let limit, let value)? = Self.refusal(sut, "aaaaaaaa") else {
+            Issue.record("no refusal"); return
+        }
+        #expect(limit == .inputSize)
+        #expect(value == 8)
+    }
+
+    @Test("the facade refuses nesting deeper than the limit as .depth")
+    func depthIsNamed() throws {
+        let deep = TOMLNode.table(["a": .table(["b": .table(["c": .scalar])])])
+        let sut = Self.permissive(deep, TOMLDecodingLimits(maxDepth: 2))
+        guard case .limitExceeded(let limit, _)? = Self.refusal(sut) else {
+            Issue.record("no refusal"); return
+        }
+        #expect(limit == .depth)
+    }
+
+    @Test("the facade refuses an over-long array as .arrayLength, naming the count")
+    func arrayLengthIsNamed() throws {
+        let wide = TOMLNode.table(["rows": .array(Array(repeating: .scalar, count: 5))])
+        let sut = Self.permissive(wide, TOMLDecodingLimits(maxArrayLength: 3))
+        guard case .limitExceeded(let limit, let value)? = Self.refusal(sut) else {
+            Issue.record("no refusal"); return
+        }
+        #expect(limit == .arrayLength)
+        #expect(value == 5)
+    }
+
+    @Test("the facade refuses too many tables as .tableCount")
+    func tableCountIsNamed() throws {
+        let many = TOMLNode.table(["a": .table([:]), "b": .table([:]), "c": .table([:])])
+        let sut = Self.permissive(many, TOMLDecodingLimits(maxTableCount: 2))
+        guard case .limitExceeded(let limit, _)? = Self.refusal(sut) else {
+            Issue.record("no refusal"); return
+        }
+        #expect(limit == .tableCount)
+    }
+
+    @Test("the facade refuses a table with too many keys as .keyCount, naming the count")
+    func keyCountIsNamed() throws {
+        let rows = Dictionary(uniqueKeysWithValues: (0..<6).map { ("k\($0)", TOMLNode.scalar) })
+        let sut = Self.permissive(.table(rows), TOMLDecodingLimits(maxKeyCount: 4))
+        guard case .limitExceeded(let limit, let value)? = Self.refusal(sut) else {
+            Issue.record("no refusal"); return
+        }
+        #expect(limit == .keyCount)
+        #expect(value == 6)
+    }
+
+    @Test("the facade refuses an over-long string as .stringLength")
+    func stringLengthIsNamed() throws {
+        let long = TOMLNode.table(["s": .string(String(repeating: "x", count: 9))])
+        let sut = Self.permissive(long, TOMLDecodingLimits(maxStringLength: 4))
+        guard case .limitExceeded(let limit, let value)? = Self.refusal(sut) else {
+            Issue.record("no refusal"); return
+        }
+        #expect(limit == .stringLength)
+        #expect(value == 9)
+    }
+
+    @Test("a document inside every limit is not refused")
+    func withinLimitsPasses() throws {
+        let ok = TOMLNode.table(["rows": .array([.scalar, .scalar]), "name": .string("ok")])
+        let sut = Self.permissive(ok, TOMLDecodingLimits())
+        #expect(Self.refusal(sut) == nil)
     }
 }

@@ -28,8 +28,12 @@ public enum TOMLCodingError: Error, Equatable, Sendable {
     /// A key is present and holds no value of the required type.
     case valueNotFound(keyPath: String, type: String)
 
-    /// The document is larger than the configured limit allows.
-    case limitExceeded(message: String)
+    /// A decoding limit the facade enforces was exceeded.
+    ///
+    /// - Parameters:
+    ///   - limit: Which limit was hit.
+    ///   - value: The measured value that exceeded it.
+    case limitExceeded(limit: TOMLLimit, value: Int)
 
     /// The document was refused for a reason the backing does not classify
     /// further, including a nesting, array or table limit.
@@ -53,8 +57,8 @@ extension TOMLCodingError: CustomStringConvertible {
             "\(keyPath) is missing"
         case .valueNotFound(let keyPath, let type):
             "\(keyPath) holds no \(type)"
-        case .limitExceeded(let message):
-            message
+        case .limitExceeded(let limit, let value):
+            "\(limit.description) reached \(value), over the configured limit"
         case .malformed(let message):
             message
         case .notEncodable(let keyPath, let message):

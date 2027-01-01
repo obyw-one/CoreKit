@@ -35,20 +35,23 @@ public struct TOMLDecodingLimits: Sendable, Equatable {
 
     public var maxInputSize: Int
     public var maxDepth: Int
-    public var maxTableKeys: Int
+    public var maxKeyCount: Int
+    public var maxTableCount: Int
     public var maxArrayLength: Int
     public var maxStringLength: Int
 
     public init(
         maxInputSize: Int = 10 * 1024 * 1024,
         maxDepth: Int = 128,
-        maxTableKeys: Int = 10_000,
+        maxKeyCount: Int = 10_000,
+        maxTableCount: Int = 10_000,
         maxArrayLength: Int = 100_000,
         maxStringLength: Int = 1024 * 1024
     ) {
         self.maxInputSize = maxInputSize
         self.maxDepth = maxDepth
-        self.maxTableKeys = maxTableKeys
+        self.maxKeyCount = maxKeyCount
+        self.maxTableCount = maxTableCount
         self.maxArrayLength = maxArrayLength
         self.maxStringLength = maxStringLength
     }
@@ -159,7 +162,68 @@ public struct TOMLCoder: TOMLCoding {
         from text: String,
         userInfo: [CodingUserInfoKey: any Sendable]
     ) throws -> T {
-        try backing.decode(type, from: text, options: decodingOptions, userInfo: userInfo)
+        try enforceLimits(on: text)
+        return try backing.decode(type, from: text, options: decodingOptions, userInfo: userInfo)
+    }
+
+    /// Measures the document against every ``TOMLLimit`` before the backing sees it.
+    ///
+    /// The facade owns this so the limits hold whichever backing is installed:
+    /// a library that enforces none, or enforces different ones, cannot widen them.
+    func enforceLimits(on text: String) throws {
+        let limits = decodingOptions.limits
+        let size = text.utf8.count
+        guard size <= limits.maxInputSize else {
+            throw TOMLCodingError.limitExceeded(limit: .inputSize, value: size)
+        }
+        var tables = 0
+        try walk(try backing.parseTree(text), depth: 1, limits: limits, tables: &tables)
+    }
+
+    private func walk(
+        _ node: TOMLNode, depth: Int, limits: TOMLDecodingLimits, tables: inout Int
+    ) throws {
+        guard depth <= limits.maxDepth else {
+            throw TOMLCodingError.limitExceeded(limit: .depth, value: depth)
+        }
+        switch node {
+        case .table(let rows): try walk(table: rows, depth: depth, limits: limits, tables: &tables)
+        case .array(let items): try walk(array: items, depth: depth, limits: limits, tables: &tables)
+        case .string(let value): try check(string: value, limits: limits)
+        case .scalar: break
+        }
+    }
+
+    private func walk(
+        table rows: [String: TOMLNode], depth: Int, limits: TOMLDecodingLimits, tables: inout Int
+    ) throws {
+        tables += 1
+        guard tables <= limits.maxTableCount else {
+            throw TOMLCodingError.limitExceeded(limit: .tableCount, value: tables)
+        }
+        guard rows.count <= limits.maxKeyCount else {
+            throw TOMLCodingError.limitExceeded(limit: .keyCount, value: rows.count)
+        }
+        for row in rows.values {
+            try walk(row, depth: depth + 1, limits: limits, tables: &tables)
+        }
+    }
+
+    private func walk(
+        array items: [TOMLNode], depth: Int, limits: TOMLDecodingLimits, tables: inout Int
+    ) throws {
+        guard items.count <= limits.maxArrayLength else {
+            throw TOMLCodingError.limitExceeded(limit: .arrayLength, value: items.count)
+        }
+        for item in items {
+            try walk(item, depth: depth + 1, limits: limits, tables: &tables)
+        }
+    }
+
+    private func check(string value: String, limits: TOMLDecodingLimits) throws {
+        guard value.count <= limits.maxStringLength else {
+            throw TOMLCodingError.limitExceeded(limit: .stringLength, value: value.count)
+        }
     }
 
     public func encode(_ value: some Encodable) throws -> String {

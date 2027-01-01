@@ -30,6 +30,10 @@ protocol TOMLBacking: Sendable {
 
     /// Encodes `value` as TOML text.
     func encode(_ value: some Encodable, options: TOMLEncodingOptions) throws -> String
+
+    /// Parses `text` into CoreKit's own tree, so the facade can measure a
+    /// document against ``TOMLLimit`` without trusting the backing to.
+    func parseTree(_ text: String) throws -> TOMLNode
 }
 
 // MARK: - SwiftTOMLBacking
@@ -44,10 +48,6 @@ struct SwiftTOMLBacking: TOMLBacking {
         options: TOMLDecodingOptions,
         userInfo: [CodingUserInfoKey: any Sendable]
     ) throws -> T {
-        if text.utf8.count > options.limits.maxInputSize {
-            throw TOMLCodingError.limitExceeded(
-                message: "the document is \(text.utf8.count) bytes, over the \(options.limits.maxInputSize)-byte limit")
-        }
         let decoder = TOMLDecoder()
         decoder.dateDecodingStrategy = options.dateStrategy.backing
         decoder.keyDecodingStrategy = options.keyStrategy.backing
@@ -59,6 +59,27 @@ struct SwiftTOMLBacking: TOMLBacking {
             throw TOMLCodingError(error)
         } catch let error as DecodingError {
             throw TOMLCodingError(error)
+        }
+    }
+
+    func parseTree(_ text: String) throws -> TOMLNode {
+        let decoder = TOMLDecoder()
+        do {
+            return Self.node(try decoder.decode(TOMLValue.self, from: text))
+        } catch let error as TOMLDecodingError {
+            throw TOMLCodingError(error)
+        } catch let error as DecodingError {
+            throw TOMLCodingError(error)
+        }
+    }
+
+    /// Maps the backing's value onto CoreKit's, so no backing type escapes this file.
+    private static func node(_ value: TOMLValue) -> TOMLNode {
+        switch value {
+        case .table(let rows): .table(rows.mapValues(node))
+        case .array(let items): .array(items.map(node))
+        case .string(let text): .string(text)
+        default: .scalar
         }
     }
 
@@ -191,7 +212,7 @@ extension TOMLDecodingLimits {
         TOMLDecoder.DecodingLimits(
             maxInputSize: maxInputSize,
             maxDepth: maxDepth,
-            maxTableKeys: maxTableKeys,
+            maxTableKeys: maxKeyCount,
             maxArrayLength: maxArrayLength,
             maxStringLength: maxStringLength)
     }
